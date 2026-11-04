@@ -1,4 +1,5 @@
 
+import LoginOTPVerification from "./pages/LoginOTPVerification";
 import StudentDashboard from "./components/StudentDashboard";
 import OTPVerification from "./pages/OTPVerification";
 import Signup from "./pages/Signup";
@@ -65,6 +66,7 @@ function LoginPage() {
             );
 
             const result = await response.json();
+            console.log("Login response:", result);
 
             if (!response.ok) {
                 setMessage(
@@ -74,13 +76,21 @@ function LoginPage() {
                 return;
             }
 
-            if (result.user?.role !== "student") {
-                setMessage("This login is for student accounts only.");
+            if (result.status !== "otp_required") {
+                setMessage(
+                    "Unexpected login response. Login was not completed."
+                );
                 return;
             }
 
             setPassword("");
-            navigate("/student-dashboard", { replace: true });
+
+            navigate("/login-otp", {
+                replace: true,
+                state: {
+                    email: email,
+                },
+            });
 
         } catch (error) {
             console.error("Login request failed:", error);
@@ -243,6 +253,10 @@ function App() {
                     element={<PlaceholderPage title="Forgot Password" />}
                 />
                 <Route path="*" element={<PlaceholderPage title="Page Not Found" />} />
+                <Route
+                    path="/login-otp"
+                    element={<LoginOTPVerification />}
+                />
             </Routes>
         </BrowserRouter>
     );
