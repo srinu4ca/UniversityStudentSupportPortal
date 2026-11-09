@@ -141,6 +141,7 @@ def register_student():
 
         otp_record = EmailOTP(
             user_id=new_user.id,
+            purpose="registration",
             otp_hash="0" * 64,
             expires_at=(
                 datetime.now(timezone.utc).replace(tzinfo=None)
@@ -231,6 +232,7 @@ def verify_email_otp():
             EmailOTP.query
             .filter(
                 EmailOTP.user_id == user.id,
+                EmailOTP.purpose == "registration",
                 EmailOTP.consumed_at.is_(None)
             )
             .order_by(EmailOTP.created_at.desc(), EmailOTP.id.desc())
@@ -358,7 +360,7 @@ def resend_email_otp():
 
         latest_otp = (
             EmailOTP.query
-            .filter_by(user_id=user.id)
+            .filter_by(user_id=user.id, purpose="registration")
             .order_by(
                 EmailOTP.created_at.desc(),
                 EmailOTP.id.desc()
@@ -387,6 +389,7 @@ def resend_email_otp():
 
         new_otp = EmailOTP(
             user_id=user.id,
+            purpose="registration",
             otp_hash="0" * 64,
             expires_at=now + timedelta(minutes=5),
             attempts=0,
@@ -398,6 +401,7 @@ def resend_email_otp():
             update(EmailOTP)
             .where(
                 EmailOTP.user_id == user.id,
+                EmailOTP.purpose == "registration",
                 EmailOTP.consumed_at.is_(None)
             )
             .values(consumed_at=now)
