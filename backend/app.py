@@ -7,7 +7,7 @@ from flask_cors import CORS
 from sqlalchemy import text
 from sqlalchemy.engine import URL
 
-from extensions import db, migrate
+from extensions import db, migrate, limiter
 
 load_dotenv()
 
@@ -49,6 +49,11 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db.init_app(app)
 migrate.init_app(app, db)
+
+# Initialize rate limiting
+# In-memory storage is for local development only.
+app.config["RATELIMIT_STORAGE_URI"] = "memory://"
+limiter.init_app(app)
 
 # Import models so Flask-Migrate can discover the tables.
 from models import User, StudentProfile, StaffProfile  # noqa: E402, F401

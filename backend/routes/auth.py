@@ -14,7 +14,7 @@ from sqlalchemy import func, update
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from extensions import db
+from extensions import db, limiter
 from models import User, StudentProfile
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
@@ -26,6 +26,7 @@ GMAIL_PATTERN = re.compile(
 
 
 @auth_bp.post("/register")
+@limiter.limit("3 per hour")
 def register_student():
     data = request.get_json(silent=True)
 
@@ -194,6 +195,7 @@ def register_student():
     }), 201
 
 @auth_bp.post("/verify-otp")
+@limiter.limit("10 per minute")
 def verify_email_otp():
     data = request.get_json(silent=True)
 
@@ -318,6 +320,7 @@ def verify_email_otp():
 
 
 @auth_bp.post("/resend-otp")
+@limiter.limit("5 per hour")
 def resend_email_otp():
     data = request.get_json(silent=True)
 
@@ -452,6 +455,7 @@ def resend_email_otp():
 
 
 @auth_bp.post("/login")
+@limiter.limit("5 per minute")
 def login_student():
     data = request.get_json(silent=True)
 
@@ -601,6 +605,7 @@ def login_student():
 
 
 @auth_bp.post("/verify-login-otp")
+@limiter.limit("10 per minute")
 def verify_login_otp():
     data = request.get_json(silent=True)
     
