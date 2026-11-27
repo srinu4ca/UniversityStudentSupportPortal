@@ -1,5 +1,5 @@
 
-from functools import wraps
+
 from flask import current_app
 from datetime import datetime, timedelta, timezone
 import time
@@ -9,13 +9,14 @@ from services.email_service import send_otp_email
 from services.otp_service import generate_otp, hash_otp, verify_otp_hash
 import re
 
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, g, jsonify, request, session
 from sqlalchemy import func, update
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from extensions import db, limiter
 from models import User, StudentProfile
+from security.authorization import login_required
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
@@ -770,38 +771,17 @@ def verify_login_otp():
         }), 500
 
 
-def student_login_required(view_function):
-    @wraps(view_function)
-    def wrapped_view(*args, **kwargs):
-        user_id = session.get("user_id")
-
-        if user_id is None:
-            return jsonify({
-                "message": "Please log in to continue."
-            }), 401
-
-        user = db.session.get(User, user_id)
-
-        if (
-            user is None
-            or user.role != "student"
-            or not user.is_active
-            or not user.is_email_verified
-        ):
-            session.clear()
-            return jsonify({
-                "message": "Access denied."
-            }), 403
-
-        return view_function(*args, **kwargs)
-
-    return wrapped_view
-
 
 @auth_bp.get("/session")
-@student_login_required
-def check_student_session():
-    user = db.session.get(User, session["user_id"])
+@login_required
+def check_authenticated_session():
+    """
+    Return the current authenticated user's identity and role.
+
+    Supports Student, Staff and Admin accounts.
+    """
+
+    user = g.current_user
 
     return jsonify({
         "authenticated": True,

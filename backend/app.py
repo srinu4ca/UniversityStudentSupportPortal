@@ -58,6 +58,7 @@ limiter.init_app(app)
 # Import models so Flask-Migrate can discover the tables.
 from models import User, StudentProfile, StaffProfile  # noqa: E402, F401
 from routes.auth import auth_bp
+from security.authorization import roles_required
 
 app.register_blueprint(auth_bp)
 
@@ -83,6 +84,7 @@ def health_check():
 
 
 @app.get("/api/database-test")
+@roles_required("admin")
 def database_test():
     try:
         with db.engine.connect() as connection:
