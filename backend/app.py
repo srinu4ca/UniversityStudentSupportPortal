@@ -61,6 +61,19 @@ from routes.auth import auth_bp
 
 app.register_blueprint(auth_bp)
 
+@app.errorhandler(429)
+def handle_rate_limit_error(error):
+    response = error.get_response()
+
+    response.set_data(app.json.dumps({
+        "status": "error",
+        "message": "Too many requests. Please wait before trying again."
+    }))
+
+    response.content_type = "application/json"
+
+    return response
+
 @app.get("/api/health")
 def health_check():
     return jsonify({

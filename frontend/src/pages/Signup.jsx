@@ -106,6 +106,12 @@ function Signup() {
     async function handleSubmit(event) {
         event.preventDefault();
 
+        if (isSubmitting) {
+            return;
+        }
+
+        setServerError("");
+
         // Step 1: Validate the registration form
         const validationErrors = validateForm();
         setErrors(validationErrors);
@@ -115,7 +121,6 @@ function Signup() {
         }
 
         // Step 2: Start registration
-        setServerError("");
         setIsSubmitting(true);
 
         try {
@@ -138,13 +143,28 @@ function Signup() {
                 }
             );
 
-            const result = await response.json();
+            const result = await response.json().catch(() => null);
 
             // Step 4: Handle registration errors
+            if (response.status === 429) {
+                setServerError(
+                    result?.message ||
+                    "Too many registration requests. Please wait before trying again."
+                );
+                return;
+            }
+
             if (!response.ok) {
                 setServerError(
-                    result.message ||
+                    result?.message ||
                     "Registration failed. Please try again."
+                );
+                return;
+            }
+
+            if (!result || typeof result !== "object" || Array.isArray(result)) {
+                setServerError(
+                    "Unexpected server response. Please try again later."
                 );
                 return;
             }

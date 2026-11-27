@@ -16,10 +16,15 @@ export default function LoginOTPVerification() {
 
     async function handleVerify(event) {
         event.preventDefault();
+
+        // Prevent duplicate verification requests.
+        if (isVerifying) {
+            return;
+        }
+
         setError("");
 
-        if (isVerifying) return;
-
+        // Validate the OTP before contacting the backend.
         if (!/^\d{6}$/.test(otp)) {
             setError("Please enter a valid 6-digit OTP.");
             return;
@@ -28,6 +33,7 @@ export default function LoginOTPVerification() {
         setIsVerifying(true);
 
         try {
+            // Verify the login OTP using the pending Flask session.
             const response = await fetch(
                 "http://localhost:5000/api/auth/verify-login-otp",
                 {
@@ -40,46 +46,90 @@ export default function LoginOTPVerification() {
                 }
             );
 
-            const result = await response.json();
+            // Safely parse the server response.
+            const result = await response.json().catch(() => null);
 
-            if (!response.ok) {
+            // Handle endpoint rate limiting.
+            if (response.status === 429) {
                 setError(
-                    result.message ||
-                    "Login OTP verification failed."
+                    result?.message ||
+                    "Too many verification requests. Please wait before trying again."
                 );
                 return;
             }
 
-            // Confirm that Flask has created an authenticated
+            // Handle incorrect, expired or exhausted OTPs.
+            if (!response.ok) {
+                setError(
+                    result?.message ||
+                    "Login OTP verification failed. Please try again."
+                );
+                return;
+            }
+
+            // Reject unexpected response formats.
+            if (
+                !result ||
+                typeof result !== "object" ||
+                Array.isArray(result)
+            ) {
+                setError(
+                    "Unexpected server response. Please log in again."
+                );
+                return;
+            }
+
+            // Confirm that Flask has established an authenticated
             // student session before navigating to the dashboard.
             const sessionResponse = await fetch(
                 "http://localhost:5000/api/auth/session",
-                { credentials: "include" }
+                {
+                    credentials: "include",
+                }
             );
 
-            if (!sessionResponse.ok) {
-                setError("Session verification failed. Please log in again.");
+            const sessionData = await sessionResponse
+                .json()
+                .catch(() => null);
+
+            if (sessionResponse.status === 429) {
+                setError(
+                    sessionData?.message ||
+                    "Too many requests. Please wait before trying again."
+                );
                 return;
             }
 
-            const sessionData = await sessionResponse.json();
+            if (!sessionResponse.ok) {
+                setError(
+                    "Session verification failed. Please log in again."
+                );
+                return;
+            }
 
+            // Validate the authenticated session and student role.
             if (
+                !sessionData ||
                 sessionData.authenticated !== true ||
                 sessionData.user?.role !== "student"
             ) {
-                setError("A valid student session was not established.");
+                setError(
+                    "A valid student session was not established. Please log in again."
+                );
                 return;
             }
 
+            // Clear the OTP and open the protected dashboard.
             setOtp("");
             navigate("/student-dashboard", { replace: true });
 
         } catch (error) {
-            console.error("Login OTP verification failed:", error);
+            console.error("Login verification request failed.");
+
             setError(
                 "Unable to connect to the server. Please check that Flask is running."
             );
+
         } finally {
             setIsVerifying(false);
         }
@@ -123,6 +173,7 @@ export default function LoginOTPVerification() {
                             setError("");
                         }}
                         placeholder="Enter 6-digit OTP"
+                        disabled={isVerifying}
                         required
                     />
 

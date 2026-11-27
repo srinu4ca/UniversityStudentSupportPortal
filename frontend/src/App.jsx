@@ -65,13 +65,27 @@ function LoginPage() {
                 }
             );
 
-            const result = await response.json();
-            console.log("Login response:", result);
+            const result = await response.json().catch(() => null);
+
+            if (response.status === 429) {
+                setMessage(
+                    result?.message ||
+                    "Too many requests. Please wait before trying again."
+                );
+                return;
+            }
 
             if (!response.ok) {
                 setMessage(
-                    result.message ||
-                    "Login failed. Please check your credentials."
+                    result?.message ||
+                    "Login failed. Please try again."
+                );
+                return;
+            }
+
+            if (!result) {
+                setMessage(
+                    "Unexpected server response. Please try again later."
                 );
                 return;
             }
