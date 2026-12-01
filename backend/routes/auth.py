@@ -25,6 +25,21 @@ GMAIL_PATTERN = re.compile(
     re.IGNORECASE
 )
 
+LOGIN_OTP_VALIDITY_SECONDS = 300
+LOGIN_OTP_RESEND_COOLDOWN_SECONDS = 60
+LOGIN_OTP_MAX_RESENDS = 3
+LOGIN_OTP_MAX_ATTEMPTS = 5
+LOGIN_PENDING_VALIDITY_SECONDS = 900
+
+def is_trusted_login_origin():
+    """Validate the browser origin for login OTP resending."""
+
+    trusted_origin = current_app.config.get(
+        "STUDENT_FRONTEND_ORIGIN",
+        "http://localhost:5173"
+    )
+
+    return request.headers.get("Origin") == trusted_origin
 
 @auth_bp.post("/register")
 @limiter.limit("3 per hour")
@@ -455,9 +470,12 @@ def resend_email_otp():
         }), 500
 
 
+
 @auth_bp.post("/login")
 @limiter.limit("5 per minute")
 def login_student():
+    """Validate credentials and establish pending OTP authentication."""
+
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
@@ -475,12 +493,16 @@ def login_student():
 
     email = email.strip().lower()
 
-    if not email or not password or len(email) > 255 or len(password) > 128:
+    if (
+        not email
+        or not password
+        or len(email) > 255
+        or len(password) > 128
+    ):
         return jsonify({
             "message": "Invalid email or password."
         }), 401
 
-    # A new login attempt must not retain any authenticated session.
     session.clear()
 
     try:
@@ -503,7 +525,6 @@ def login_student():
 
         now = datetime.now(timezone.utc).replace(tzinfo=None)
 
-        # Prevent rapid repeated OTP generation for this account.
         latest_login_otp = (
             EmailOTP.query
             .filter(
@@ -518,32 +539,54 @@ def login_student():
         )
 
         if latest_login_otp is not None:
+
+            last_issued = (
+                latest_login_otp.last_sent_at
+                or latest_login_otp.created_at
+            )
+
             seconds_elapsed = (
-                now - latest_login_otp.created_at
+                now - last_issued
             ).total_seconds()
 
-            if seconds_elapsed < 60:
-                return jsonify({
-                    "message": "Please wait before requesting another login OTP.",
-                    "retry_after": max(
-                        1,
-                        int(60 - seconds_elapsed + 0.999)
+            if seconds_elapsed < LOGIN_OTP_RESEND_COOLDOWN_SECONDS:
+
+                retry_after = max(
+                    1,
+                    int(
+                        LOGIN_OTP_RESEND_COOLDOWN_SECONDS
+                        - seconds_elapsed + 0.999
                     )
+                )
+
+                return jsonify({
+                    "message": (
+                        "Please wait before requesting another login OTP."
+                    ),
+                    "retry_after": retry_after
                 }), 429
 
         otp_code = generate_otp()
+
+        pending_deadline = (
+            int(now.replace(tzinfo=timezone.utc).timestamp())
+            + LOGIN_PENDING_VALIDITY_SECONDS
+        )
 
         new_otp = EmailOTP(
             user_id=user.id,
             purpose="login",
             otp_hash="0" * 64,
-            expires_at=now + timedelta(minutes=5),
+            expires_at=now + timedelta(
+                seconds=LOGIN_OTP_VALIDITY_SECONDS
+            ),
             attempts=0,
+            resend_count=0,
+            last_sent_at=now,
             created_at=now
         )
 
-        # Invalidate only previous LOGIN OTPs.
-        # Registration OTP records must remain untouched.
+        # Invalidate previous login challenges only.
         db.session.execute(
             update(EmailOTP)
             .where(
@@ -563,13 +606,17 @@ def login_student():
             otp_code
         )
 
+        user_id = user.id
+        user_email = user.email
+        otp_id = new_otp.id
+
         db.session.commit()
 
-        # Send the OTP using the existing email service.
         try:
-            send_otp_email(user.email, otp_code)
+            send_otp_email(user_email, otp_code)
+
         except Exception:
-            current_app.logger.exception(
+            current_app.logger.error(
                 "Login OTP email delivery failed"
             )
 
@@ -580,44 +627,167 @@ def login_student():
                 )
             }), 503
 
-        # Store only pending authentication information.
-        # DO NOT create session["user_id"] here.
+        # Store pending authentication only.
         session.clear()
-        session["pending_login_user_id"] = user.id
-        session["pending_login_otp_id"] = new_otp.id
-        session["pending_login_expires"] = int(time.time()) + 300
+        session["pending_login_user_id"] = user_id
+        session["pending_login_otp_id"] = otp_id
+        session["pending_login_expires"] = pending_deadline
         session.permanent = True
 
         return jsonify({
             "status": "otp_required",
-            "message": "A login verification code has been sent to your email.",
-            "expires_in": 300,
-            "retry_after": 60
+            "message": (
+                "A login verification code has been sent to your email."
+            ),
+            "expires_in": LOGIN_OTP_VALIDITY_SECONDS,
+            "retry_after": LOGIN_OTP_RESEND_COOLDOWN_SECONDS,
+            "resends_remaining": LOGIN_OTP_MAX_RESENDS,
+            "pending_expires_in": max(
+                0, pending_deadline - int(time.time())
+            )
         }), 200
 
     except Exception:
         db.session.rollback()
-        current_app.logger.exception("Student login failed")
+
+        current_app.logger.error("Student login failed")
 
         return jsonify({
             "message": "Unable to log in. Please try again."
         }), 500
 
 
+def get_pending_login_challenge():
+    """
+    Validate the pending session, account and login challenge.
+
+    Returns:
+        (user, otp_record, deadline, error_response)
+    """
+
+    if session.get("user_id") is not None:
+        return None, None, None, (
+            jsonify({
+                "message": "You are already logged in."
+            }), 409
+        )
+
+    pending_user_id = session.get("pending_login_user_id")
+    pending_otp_id = session.get("pending_login_otp_id")
+    pending_expires = session.get("pending_login_expires")
+
+    values = (
+        pending_user_id,
+        pending_otp_id,
+        pending_expires
+    )
+
+    if not all(
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and value > 0
+        for value in values
+    ):
+        session.clear()
+
+        return None, None, None, (
+            jsonify({
+                "message": (
+                    "Your login session has expired. "
+                    "Please log in again."
+                )
+            }), 401
+        )
+
+    user = db.session.get(User, pending_user_id)
+
+    if (
+        user is None
+        or user.role != "student"
+        or not user.is_active
+        or not user.is_email_verified
+    ):
+        session.clear()
+
+        return None, None, None, (
+            jsonify({
+                "message": "Your account cannot complete login."
+            }), 403
+        )
+
+    otp_record = EmailOTP.query.filter_by(
+        id=pending_otp_id,
+        user_id=pending_user_id,
+        purpose="login"
+    ).first()
+
+    if otp_record is None or otp_record.consumed_at is not None:
+        session.clear()
+
+        return None, None, None, (
+            jsonify({
+                "message": (
+                    "This login challenge is no longer valid. "
+                    "Please log in again."
+                )
+            }), 401
+        )
+
+    # The database creation time independently bounds the session.
+    database_deadline = (
+        otp_record.created_at
+        + timedelta(seconds=LOGIN_PENDING_VALIDITY_SECONDS)
+    )
+
+    session_deadline = datetime.fromtimestamp(
+        pending_expires,
+        tz=timezone.utc
+    ).replace(tzinfo=None)
+
+    deadline = min(database_deadline, session_deadline)
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    if now >= deadline:
+        session.clear()
+
+        return None, None, None, (
+            jsonify({
+                "message": (
+                    "Your login session has expired. "
+                    "Please log in again."
+                )
+            }), 401
+        )
+
+    if otp_record.attempts >= LOGIN_OTP_MAX_ATTEMPTS:
+        session.clear()
+
+        return None, None, None, (
+            jsonify({
+                "message": (
+                    "Too many incorrect attempts. "
+                    "Please log in again."
+                ),
+                "attempts_remaining": 0
+            }), 429
+        )
+
+    return user, otp_record, deadline, None
+
+
 
 @auth_bp.post("/verify-login-otp")
 @limiter.limit("10 per minute")
 def verify_login_otp():
-    data = request.get_json(silent=True)
-    
-    # An already authenticated student must not use the
-    # pending-login OTP verification endpoint again.
-    # Preserve their existing authenticated session.
+    """Verify and atomically consume the current login OTP."""
+
     if session.get("user_id") is not None:
         return jsonify({
             "message": "You are already logged in."
         }), 409
 
+    data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
         return jsonify({
@@ -628,146 +798,367 @@ def verify_login_otp():
 
     if (
         not isinstance(otp_code, str)
-        or not re.fullmatch(r"\d{6}", otp_code)
+        or not re.fullmatch(r"[0-9]{6}", otp_code)
     ):
         return jsonify({
             "message": "Enter a valid six-digit verification code."
         }), 400
 
-    pending_user_id = session.get("pending_login_user_id")
-    pending_otp_id = session.get("pending_login_otp_id")
-    pending_expires = session.get("pending_login_expires")
-
-    if not all(
-        isinstance(value, int) and not isinstance(value, bool)
-        for value in (
-            pending_user_id,
-            pending_otp_id,
-            pending_expires
-        )
-    ):
-        session.clear()
-        return jsonify({
-            "message": "Your login session has expired. Please log in again."
-        }), 401
-
-    if int(time.time()) >= pending_expires:
-        session.clear()
-        return jsonify({
-            "message": "Your login session has expired. Please log in again."
-        }), 401
-
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
-
     try:
-        user = db.session.get(User, pending_user_id)
-
-        if (
-            user is None
-            or user.role != "student"
-            or not user.is_active
-            or not user.is_email_verified
-        ):
-            session.clear()
-            return jsonify({
-                "message": "Your account cannot complete login."
-            }), 403
-
-        # SQL Server row lock serializes concurrent attempts
-        # against this OTP record.
-        otp_record = (
-            EmailOTP.query
-            .filter(
-                EmailOTP.id == pending_otp_id,
-                EmailOTP.user_id == pending_user_id,
-                EmailOTP.purpose == "login"
-            )
-            .with_for_update()
-            .first()
+        user, otp_record, deadline, error = (
+            get_pending_login_challenge()
         )
 
-        if otp_record is None or otp_record.consumed_at is not None:
+        if error is not None:
+            return error
+
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+        if now >= deadline:
             session.clear()
+
             return jsonify({
-                "message": "This verification code is no longer valid."
+                "message": (
+                    "Your login session has expired. "
+                    "Please log in again."
+                )
             }), 401
 
         if now >= otp_record.expires_at:
-            session.clear()
-            return jsonify({
-                "message": "This verification code has expired."
-            }), 401
 
-        if otp_record.attempts >= 5:
-            session.clear()
+            # Preserve the pending session so a replacement
+            # OTP can still be requested.
             return jsonify({
-                "message": "Too many incorrect attempts. Please log in again."
-            }), 429
+                "message": (
+                    "This verification code has expired. "
+                    "Please request a new OTP."
+                ),
+                "code": "otp_expired"
+            }), 400
 
-        if not verify_otp_hash(
-            pending_user_id,
+        current_hash = otp_record.otp_hash
+        current_attempts = otp_record.attempts
+        current_resends = otp_record.resend_count
+
+        is_correct = verify_otp_hash(
+            user.id,
             otp_record.id,
             otp_code,
-            otp_record.otp_hash
-        ):
-            otp_record.attempts += 1
-            remaining = 5 - otp_record.attempts
+            current_hash
+        )
+
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+        if now >= deadline:
+            session.clear()
+
+            return jsonify({
+                "message": "Your login session has expired."
+            }), 401
+
+        # Compare the current database state with the state
+        # used to verify the OTP. A concurrent resend or
+        # verification must not bypass these conditions.
+        statement = update(EmailOTP).where(
+            EmailOTP.id == otp_record.id,
+            EmailOTP.user_id == user.id,
+            EmailOTP.purpose == "login",
+            EmailOTP.consumed_at.is_(None),
+            EmailOTP.otp_hash == current_hash,
+            EmailOTP.resend_count == current_resends,
+            EmailOTP.attempts == current_attempts,
+            EmailOTP.attempts < LOGIN_OTP_MAX_ATTEMPTS,
+            EmailOTP.expires_at > now
+        )
+
+        if not is_correct:
+
+            next_attempts = current_attempts + 1
+
+            values = {
+                "attempts": next_attempts
+            }
+
+            if next_attempts >= LOGIN_OTP_MAX_ATTEMPTS:
+                values["consumed_at"] = now
+
+            result = db.session.execute(
+                statement.values(**values)
+            )
+
+            if result.rowcount != 1:
+                db.session.rollback()
+
+                return jsonify({
+                    "message": (
+                        "The verification state has changed. "
+                        "Please try again."
+                    )
+                }), 409
+
             db.session.commit()
+
+            remaining = (
+                LOGIN_OTP_MAX_ATTEMPTS - next_attempts
+            )
 
             if remaining == 0:
                 session.clear()
 
             return jsonify({
-                "message": "Incorrect verification code.",
+                "message": (
+                    "Incorrect verification code."
+                    if remaining > 0
+                    else "Attempt limit reached. Please log in again."
+                ),
                 "attempts_remaining": remaining
             }), 400
 
-        # Atomically consume the OTP.
-        # Only one concurrent request may succeed.
         result = db.session.execute(
-            update(EmailOTP)
-            .where(
-                EmailOTP.id == otp_record.id,
-                EmailOTP.user_id == pending_user_id,
-                EmailOTP.purpose == "login",
-                EmailOTP.consumed_at.is_(None),
-                EmailOTP.attempts < 5,
-                EmailOTP.expires_at > now
-            )
-            .values(consumed_at=now)
+            statement.values(consumed_at=now)
         )
 
         if result.rowcount != 1:
             db.session.rollback()
-            session.clear()
+
             return jsonify({
-                "message": "This verification code is no longer valid."
-            }), 401
+                "message": (
+                    "The verification state has changed. "
+                    "Please try again."
+                )
+            }), 409
+
+        user_data = {
+            "id": user.id,
+            "email": user.email,
+            "role": user.role
+        }
 
         db.session.commit()
 
-        # Authentication is granted ONLY after OTP verification.
+        # Authentication is granted only after successful
+        # atomic OTP consumption.
         session.clear()
-        session["user_id"] = user.id
+        session["user_id"] = user_data["id"]
         session.permanent = True
 
         return jsonify({
             "status": "success",
             "message": "Login successful.",
-            "user": {
-                "id": user.id,
-                "email": user.email,
-                "role": user.role
-            }
+            "user": user_data
         }), 200
 
     except Exception:
         db.session.rollback()
-        current_app.logger.exception(
+
+        current_app.logger.error(
             "Login OTP verification failed"
         )
+
         return jsonify({
             "message": "Unable to verify your code. Please try again."
+        }), 500
+
+
+
+@auth_bp.post("/resend-login-otp")
+@limiter.limit("5 per hour")
+def resend_login_otp():
+    """Issue a replacement OTP for a valid pending login."""
+
+    if not is_trusted_login_origin():
+        return jsonify({
+            "message": "Request origin is not permitted."
+        }), 403
+
+    try:
+        user, otp_record, deadline, error = (
+            get_pending_login_challenge()
+        )
+
+        if error is not None:
+            return error
+
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+        if now >= deadline:
+            session.clear()
+
+            return jsonify({
+                "message": (
+                    "Your login session has expired. "
+                    "Please log in again."
+                )
+            }), 401
+
+        if otp_record.resend_count >= LOGIN_OTP_MAX_RESENDS:
+            return jsonify({
+                "message": (
+                    "Maximum OTP resends reached. "
+                    "Use your latest valid code or log in again."
+                ),
+                "resends_remaining": 0
+            }), 429
+
+        last_issued = (
+            otp_record.last_sent_at
+            or otp_record.created_at
+        )
+
+        elapsed = (now - last_issued).total_seconds()
+
+        if elapsed < LOGIN_OTP_RESEND_COOLDOWN_SECONDS:
+
+            retry_after = max(
+                1,
+                int(
+                    LOGIN_OTP_RESEND_COOLDOWN_SECONDS
+                    - elapsed + 0.999
+                )
+            )
+
+            return jsonify({
+                "message": (
+                    "Please wait before requesting another OTP."
+                ),
+                "retry_after": retry_after,
+                "resends_remaining": (
+                    LOGIN_OTP_MAX_RESENDS
+                    - otp_record.resend_count
+                )
+            }), 429
+
+        current_hash = otp_record.otp_hash
+        current_resends = otp_record.resend_count
+        current_attempts = otp_record.attempts
+
+        # Ensure the replacement differs from the current OTP.
+        new_code = generate_otp()
+
+        while verify_otp_hash(
+            user.id,
+            otp_record.id,
+            new_code,
+            current_hash
+        ):
+            new_code = generate_otp()
+
+        new_hash = hash_otp(
+            user.id,
+            otp_record.id,
+            new_code
+        )
+
+        new_expiry = min(
+            now + timedelta(
+                seconds=LOGIN_OTP_VALIDITY_SECONDS
+            ),
+            deadline
+        )
+
+        next_resends = current_resends + 1
+
+        user_email = user.email
+
+        # Rotate the OTP atomically. Do not reset attempts,
+        # created_at or the pending authentication deadline.
+        result = db.session.execute(
+            update(EmailOTP)
+            .where(
+                EmailOTP.id == otp_record.id,
+                EmailOTP.user_id == user.id,
+                EmailOTP.purpose == "login",
+                EmailOTP.consumed_at.is_(None),
+                EmailOTP.otp_hash == current_hash,
+                EmailOTP.attempts == current_attempts,
+                EmailOTP.attempts < LOGIN_OTP_MAX_ATTEMPTS,
+                EmailOTP.resend_count == current_resends,
+                EmailOTP.resend_count < LOGIN_OTP_MAX_RESENDS,
+                func.coalesce(
+                    EmailOTP.last_sent_at,
+                    EmailOTP.created_at
+                ) <= now - timedelta(
+                    seconds=LOGIN_OTP_RESEND_COOLDOWN_SECONDS
+                )
+            )
+            .values(
+                otp_hash=new_hash,
+                expires_at=new_expiry,
+                resend_count=next_resends,
+                last_sent_at=now
+            )
+        )
+
+        if result.rowcount != 1:
+            db.session.rollback()
+
+            return jsonify({
+                "message": (
+                    "The login verification state has changed. "
+                    "Please try again."
+                )
+            }), 409
+
+        db.session.commit()
+
+        remaining_resends = (
+            LOGIN_OTP_MAX_RESENDS - next_resends
+        )
+
+        try:
+            send_otp_email(user_email, new_code)
+
+        except Exception:
+
+            current_app.logger.error(
+                "Replacement login OTP email delivery failed"
+            )
+
+            # Do not restore the old OTP or reset security
+            # counters after an email delivery failure.
+            return jsonify({
+                "message": (
+                    "Unable to deliver the replacement code. "
+                    "Please wait before trying again."
+                ),
+                "retry_after": LOGIN_OTP_RESEND_COOLDOWN_SECONDS,
+                "resends_remaining": remaining_resends
+            }), 503
+
+        response_time = datetime.now(
+            timezone.utc
+        ).replace(tzinfo=None)
+
+        return jsonify({
+            "status": "success",
+            "message": (
+                "A new login verification code has been sent "
+                "to your email."
+            ),
+            "expires_in": max(
+                0,
+                int((new_expiry - response_time).total_seconds())
+            ),
+            "retry_after": LOGIN_OTP_RESEND_COOLDOWN_SECONDS,
+            "resends_remaining": remaining_resends,
+            "attempts_remaining": (
+                LOGIN_OTP_MAX_ATTEMPTS - current_attempts
+            ),
+            "pending_expires_in": max(
+                0,
+                int((deadline - response_time).total_seconds())
+            )
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+
+        current_app.logger.error(
+            "Login OTP resend failed"
+        )
+
+        return jsonify({
+            "message": "Unable to resend your verification code."
         }), 500
 
 

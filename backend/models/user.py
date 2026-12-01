@@ -164,6 +164,20 @@ class EmailOTP(db.Model):
         default=0
     )
 
+    # Number of replacement login OTPs issued for this challenge.
+    resend_count = db.Column(
+        db.Integer,
+        nullable=False,
+        default=0,
+        server_default=db.text("0")
+    )
+
+    # Most recent OTP issuance time used for resend cooldown.
+    last_sent_at = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
     created_at = db.Column(
         db.DateTime,
         nullable=False,
@@ -188,9 +202,15 @@ class EmailOTP(db.Model):
             "attempts >= 0 AND attempts <= 5",
             name="ck_email_otps_attempts"
         ),
+
         db.CheckConstraint(
             "purpose IN ('registration', 'login')",
             name="ck_email_otps_purpose"
+        ),
+
+        db.CheckConstraint(
+            "resend_count >= 0 AND resend_count <= 3",
+            name="ck_email_otps_resend_count"
         ),
     )
 

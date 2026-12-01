@@ -2,14 +2,17 @@
 """
 Automated database integrity tests for support case management.
 
-Tests use an isolated in-memory database with foreign key
-enforcement enabled. No SQL Server records are modified.
+Tests use the dedicated Microsoft SQL Server test database
+through shared, guarded integration fixtures.
+
+All test records are synthetic. Database constraints are
+enforced by SQL Server, and test data is removed through
+controlled fixture cleanup.
 """
 
 import pytest
 
-from flask import Flask
-from sqlalchemy import event, select, func
+from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
@@ -32,35 +35,12 @@ from scripts.seed_support_categories import (
 )
 
 
+
 @pytest.fixture
-def app():
-    """Create an isolated database for each test."""
+def app(sqlserver_app):
+    """Use the shared, guarded SQL Server integration fixture."""
 
-    test_app = Flask(__name__)
-
-    test_app.config.update(
-        TESTING=True,
-        SECRET_KEY="test-only-secret-key",
-        SQLALCHEMY_DATABASE_URI="sqlite:///:memory:",
-        SQLALCHEMY_TRACK_MODIFICATIONS=False,
-    )
-
-    db.init_app(test_app)
-
-    with test_app.app_context():
-
-        @event.listens_for(db.engine, "connect")
-        def enable_foreign_keys(connection, record):
-            cursor = connection.cursor()
-            cursor.execute("PRAGMA foreign_keys=ON")
-            cursor.close()
-
-        db.create_all()
-
-        yield test_app
-
-        db.session.remove()
-        db.drop_all()
+    return sqlserver_app
 
 
 @pytest.fixture
