@@ -249,14 +249,14 @@ export default function LoginOTPVerification() {
             if (
                 !sessionResponse.ok ||
                 sessionData?.authenticated !== true ||
-                sessionData.user?.role !== "student"
+                !["student", "staff"].includes(sessionData.user?.role)
             ) {
 
                 setSessionExpired(true);
                 setOtp("");
 
                 setError(
-                    "A valid student session could not be confirmed. Please log in again."
+                    "A valid portal session could not be confirmed. Please log in again."
                 );
 
                 return;
@@ -265,7 +265,7 @@ export default function LoginOTPVerification() {
             setOtp("");
 
             navigate(
-                "/student-dashboard",
+                sessionData.user.role === "staff" ? "/staff-dashboard" : "/student-dashboard",
                 { replace: true }
             );
 

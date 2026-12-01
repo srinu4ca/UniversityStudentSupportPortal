@@ -65,10 +65,12 @@ limiter.init_app(app)
 from models import User, StudentProfile, StaffProfile
 from routes.auth import auth_bp
 from routes.student import student_bp
+from routes.staff import staff_bp
 from security.authorization import roles_required
 
 app.register_blueprint(auth_bp)
 app.register_blueprint(student_bp)
+app.register_blueprint(staff_bp)
 
 @app.errorhandler(429)
 def handle_rate_limit_error(error):
