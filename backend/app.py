@@ -13,9 +13,15 @@ load_dotenv()
 
 app = Flask(__name__)
 
+# Trusted frontend origin for CORS and request-origin validation.
+app.config["STUDENT_FRONTEND_ORIGIN"] = os.getenv(
+    "STUDENT_FRONTEND_ORIGIN",
+    "http://localhost:5173",
+)
+
 CORS(
     app,
-    origins=["http://localhost:5173"],
+    origins=[app.config["STUDENT_FRONTEND_ORIGIN"]],
     supports_credentials=True
 )
 
@@ -56,11 +62,13 @@ app.config["RATELIMIT_STORAGE_URI"] = "memory://"
 limiter.init_app(app)
 
 # Import models so Flask-Migrate can discover the tables.
-from models import User, StudentProfile, StaffProfile  # noqa: E402, F401
+from models import User, StudentProfile, StaffProfile
 from routes.auth import auth_bp
+from routes.student import student_bp
 from security.authorization import roles_required
 
 app.register_blueprint(auth_bp)
+app.register_blueprint(student_bp)
 
 @app.errorhandler(429)
 def handle_rate_limit_error(error):

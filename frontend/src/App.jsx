@@ -22,6 +22,9 @@ import {
     BookOpen,
 } from "lucide-react";
 import "./App.css";
+import SubmitSupportRequest from "./pages/SubmitSupportRequest";
+import MyRequests from "./pages/MyRequests";
+import RequestDetails from "./pages/RequestDetails";
 
 function LoginPage() {
     const [username, setUsername] = useState("");
@@ -266,6 +269,21 @@ function App() {
                     path="/forgot-password"
                     element={<PlaceholderPage title="Forgot Password" />}
                 />
+                <Route
+                    path="/student/requests/new"
+                    element={<SubmitSupportRequest />}
+                />
+
+                <Route
+                    path="/student/requests"
+                    element={<MyRequests />}
+                />
+
+                <Route
+                    path="/student/requests/:reference"
+                    element={<RequestDetails />}
+                />
+
                 <Route path="*" element={<PlaceholderPage title="Page Not Found" />} />
                 <Route
                     path="/login-otp"
