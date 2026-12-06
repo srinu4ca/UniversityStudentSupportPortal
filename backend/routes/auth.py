@@ -507,11 +507,10 @@ def login_student():
 
     try:
         user = User.query.filter_by(
-            email=email,
-            role="student"
+            email=email
         ).first()
 
-        if user is None or not check_password_hash(
+        if user is None or user.role not in {"student", "staff"} or not check_password_hash(
             user.password_hash, password
         ):
             return jsonify({
@@ -607,6 +606,7 @@ def login_student():
         )
 
         user_id = user.id
+        login_role = user.role
         user_email = user.email
         otp_id = new_otp.id
 
@@ -629,6 +629,7 @@ def login_student():
 
         # Store pending authentication only.
         session.clear()
+        session["pending_login_role"] = login_role
         session["pending_login_user_id"] = user_id
         session["pending_login_otp_id"] = otp_id
         session["pending_login_expires"] = pending_deadline
@@ -703,7 +704,8 @@ def get_pending_login_challenge():
 
     if (
         user is None
-        or user.role != "student"
+        or user.role not in {"student", "staff"}
+        or user.role != session.get("pending_login_role")
         or not user.is_active
         or not user.is_email_verified
     ):

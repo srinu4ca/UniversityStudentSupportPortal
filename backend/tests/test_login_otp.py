@@ -40,6 +40,7 @@ OTHER_EMAIL = "other@example.test"
 TEST_PASSWORD = "SyntheticTest123!"
 
 PENDING_KEYS = (
+    "pending_login_role",
     "pending_login_user_id",
     "pending_login_otp_id",
     "pending_login_expires",
@@ -391,7 +392,6 @@ def test_pending_session_cannot_access_session_endpoint(
         ("unknown@example.test", TEST_PASSWORD, 401),
         ("inactive@example.test", TEST_PASSWORD, 403),
         ("unverified@example.test", TEST_PASSWORD, 403),
-        ("staff@example.test", TEST_PASSWORD, 401),
         ("admin@example.test", TEST_PASSWORD, 401),
     ],
 )
@@ -1199,3 +1199,14 @@ def test_logout_after_otp_authentication(
 
     assert_not_authenticated(client)
     assert_pending_cleared(client)
+
+
+def test_staff_login_requires_otp(client, accounts, mailer):
+    response = login(client, "staff@example.test", TEST_PASSWORD)
+    assert response.status_code == 200
+    assert_not_authenticated(client)
+    code = mailer.call_args.args[1]
+    response = client.post(f"{BASE_URL}/verify-login-otp", json={"otp": code}, headers={"Origin": TRUSTED_ORIGIN})
+    assert response.status_code == 200
+    assert client.get(f"{BASE_URL}/session").get_json()["user"]["role"] == "staff"
+    assert client.get("/api/student/profile").status_code == 403

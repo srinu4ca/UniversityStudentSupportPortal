@@ -267,9 +267,11 @@ def create_sqlserver_test_app():
     # Register the actual application blueprints.
     from routes.auth import auth_bp
     from routes.student import student_bp
+    from routes.staff import staff_bp
 
     test_app.register_blueprint(auth_bp)
     test_app.register_blueprint(student_bp)
+    test_app.register_blueprint(staff_bp)
 
     with test_app.app_context():
         install_connection_guard(db.engine)

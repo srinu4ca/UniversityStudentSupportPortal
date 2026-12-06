@@ -1,3 +1,4 @@
+import StaffDashboard from "./components/StaffDashboard";
 
 import LoginOTPVerification from "./pages/LoginOTPVerification";
 import StudentDashboard from "./components/StudentDashboard";
@@ -133,7 +134,7 @@ function LoginPage() {
 
                     <div className="login-heading">
                         <h1>Welcome Back</h1>
-                        <p>Sign in to access your student support portal.</p>
+                        <p>Sign in to access your university support portal.</p>
                     </div>
 
                     <form onSubmit={handleLogin} className="login-form">
@@ -260,6 +261,8 @@ function App() {
                     path="/student-dashboard"
                     element={<StudentDashboard />}
                 />
+                <Route path="/staff-dashboard" element={<StaffDashboard />} />
+                <Route path="/staff/requests/:reference" element={<StaffDashboard />} />
                 <Route path="/signup" element={<Signup />} />
                 <Route
                     path="/otp-verification"
