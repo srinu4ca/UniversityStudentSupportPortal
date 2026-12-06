@@ -272,6 +272,8 @@ def create_sqlserver_test_app():
     test_app.register_blueprint(auth_bp)
     test_app.register_blueprint(student_bp)
     test_app.register_blueprint(staff_bp)
+    from routes.admin import admin_bp
+    test_app.register_blueprint(admin_bp)
 
     with test_app.app_context():
         install_connection_guard(db.engine)

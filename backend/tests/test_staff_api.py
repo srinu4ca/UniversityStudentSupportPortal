@@ -14,7 +14,7 @@ def records(sqlserver_app):
     pa=StaffProfile(user_id=a.id,staff_id='TEST-A',first_name='A',last_name='Staff')
     pb=StaffProfile(user_id=b.id,staff_id='TEST-B',first_name='B',last_name='Staff')
     ps=StudentProfile(user_id=st.id,student_id='TEST-S',first_name='S',last_name='Student')
-    cat=SupportCategory(name='Synthetic')
+    cat=SupportCategory(name='Synthetic'); pa.department_category=cat; pb.department_category=cat
     db.session.add_all([pa,pb,ps,cat]); db.session.flush()
     cases=[SupportRequest(student_profile_id=ps.id,category_id=cat.id,assigned_staff_id=owner,subject=f'Synthetic {i}',description='Test') for i,owner in enumerate([pa.id]*6+[pb.id,None])]
     db.session.add_all(cases); db.session.flush()

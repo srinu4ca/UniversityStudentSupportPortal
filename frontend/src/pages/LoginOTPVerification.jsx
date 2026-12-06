@@ -249,7 +249,7 @@ export default function LoginOTPVerification() {
             if (
                 !sessionResponse.ok ||
                 sessionData?.authenticated !== true ||
-                !["student", "staff"].includes(sessionData.user?.role)
+                !["student", "staff", "admin"].includes(sessionData.user?.role)
             ) {
 
                 setSessionExpired(true);
@@ -265,7 +265,7 @@ export default function LoginOTPVerification() {
             setOtp("");
 
             navigate(
-                sessionData.user.role === "staff" ? "/staff-dashboard" : "/student-dashboard",
+                sessionData.user.role === "admin" ? "/admin-dashboard" : sessionData.user.role === "staff" ? "/staff-dashboard" : "/student-dashboard",
                 { replace: true }
             );
 

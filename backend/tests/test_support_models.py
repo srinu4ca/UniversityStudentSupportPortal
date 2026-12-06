@@ -86,6 +86,7 @@ def records(app):
         is_active=True,
     )
 
+    staff.department_category = category
     db.session.add_all([student, staff, category])
     db.session.commit()
 

@@ -8,6 +8,7 @@ from models import StaffProfile, StudentProfile, SupportRequest, SupportCategory
 from models.user import utc_now
 from security.authorization import roles_required
 from routes.student import utc_isoformat
+from services.notifications import notify
 
 staff_bp = Blueprint('staff', __name__, url_prefix='/api/staff')
 TRANSITIONS = {'New': ('In Progress',), 'In Progress': ('Awaiting Student', 'Closed'),
@@ -161,9 +162,13 @@ def update_status(reference):
         return error('Request changed. Reload and try again.', 409)
     if not isinstance(target, str) or target not in TRANSITIONS[c.status]:
         return error('Invalid status transition.', 400)
+    previous = c.status
     c.status = target
     c.updated_at = utc_now()
     c.closed_at = c.updated_at if target == 'Closed' else None
+    from services.audit import record
+    record('status_changed', 'request', c.request_reference)
+    notify(c, {'Closed':'closed', 'Awaiting Student':'awaiting', 'In Progress':'resumed' if previous == 'Awaiting Student' else 'in_progress'}[target])
     db.session.commit()
     audit('status_changed', c)
     return jsonify(message='Status updated.')
@@ -191,6 +196,8 @@ def save_note(reference, note_id=None):
     c.updated_at = utc_now()
     db.session.flush()
     nid = n.id
+    from services.audit import record
+    record('note_created' if note_id is None else 'note_edited', 'request', c.request_reference)
     db.session.commit()
     audit('note_created' if note_id is None else 'note_edited', c, nid)
     return jsonify(message='Note saved.'), 201 if note_id is None else 200

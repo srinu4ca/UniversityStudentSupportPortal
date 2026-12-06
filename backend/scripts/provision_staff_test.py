@@ -5,7 +5,7 @@ from sqlalchemy import select, text
 from werkzeug.security import generate_password_hash
 from app import app
 from extensions import db
-from models import User, StaffProfile, SupportRequest
+from models import User, StaffProfile, SupportRequest, SupportCategory
 
 
 def main():
@@ -13,6 +13,7 @@ def main():
     parser.add_argument('--confirm-local-synthetic', action='store_true', required=True)
     parser.add_argument('--email', required=True)
     parser.add_argument('--staff-id', required=True)
+    parser.add_argument('--department-id',type=int,required=True)
     parser.add_argument('--request', action='append', default=[])
     args = parser.parse_args()
     email = args.email.strip().lower()
@@ -28,6 +29,8 @@ def main():
             raise SystemExit('Cancelled.')
         if db.session.scalar(select(User).where(User.email == email)) or db.session.scalar(select(StaffProfile).where(StaffProfile.staff_id == staff_id)):
             raise SystemExit('Account already exists; no changes made.')
+        category=db.session.scalar(select(SupportCategory).where(SupportCategory.id==args.department_id,SupportCategory.is_active==True).with_hint(SupportCategory,'WITH (UPDLOCK, HOLDLOCK)',dialect_name='mssql'))
+        if not category: raise SystemExit('Active department required.')
         password = getpass('New test password: ')
         if not 12 <= len(password) <= 128 or not any(c.isupper() for c in password) or not any(c.isdigit() for c in password) or not any(not c.isalnum() and not c.isspace() for c in password) or password != getpass('Confirm password: '):
             raise SystemExit('Password mismatch or insufficient complexity.')
@@ -42,7 +45,7 @@ def main():
             rows.append(row)
         try:
             user = User(email=email, password_hash=generate_password_hash(password,method='scrypt'),role='staff',is_active=True,is_email_verified=True)
-            p = StaffProfile(user=user,staff_id=staff_id,first_name='Synthetic',last_name='Staff',department='Test Support')
+            p = StaffProfile(user=user,staff_id=staff_id,first_name='Synthetic',last_name='Staff',department_category=category)
             db.session.add(p); db.session.flush()
             for row in rows:
                 row.assigned_staff_id=p.id

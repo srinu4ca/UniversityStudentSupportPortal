@@ -19,6 +19,11 @@ from sqlalchemy.orm import joinedload
 from extensions import db, limiter
 from models import StudentProfile, SupportCategory, SupportRequest
 from security.authorization import roles_required
+from services.audit import record
+from services.notifications import notify
+from models import StudentNotification
+from models.user import utc_now
+from sqlalchemy import func, update
 
 
 student_bp = Blueprint(
@@ -172,6 +177,9 @@ def get_profile():
                 "email": g.current_user.email,
                 "course": profile.course,
                 "semester": profile.semester,
+                "role": g.current_user.role,
+                "is_active": g.current_user.is_active,
+                "is_email_verified": g.current_user.is_email_verified,
             },
         }), 200
 
@@ -345,7 +353,7 @@ def create_support_request():
             select(SupportCategory).where(
                 SupportCategory.id == category_id,
                 SupportCategory.is_active == true(),
-            )
+            ).with_hint(SupportCategory, "WITH (UPDLOCK, HOLDLOCK)", dialect_name="mssql")
         )
 
         if category is None:
@@ -367,6 +375,7 @@ def create_support_request():
 
         db.session.add(support_request)
         db.session.flush()
+        notify(support_request, "submitted")
 
         result = serialize_support_request(
             support_request,
@@ -516,3 +525,126 @@ def get_support_request_details(reference):
 
     except SQLAlchemyError:
         return database_error_response()
+
+
+PROFILE_FIELDS = {"first_name": 100, "middle_name": 100,
+                  "last_name": 100, "course": 150, "semester": 50}
+
+@student_bp.patch("/profile")
+@roles_required("student")
+@limiter.limit("20 per hour")
+def update_profile():
+    origin = current_app.config.get("STUDENT_FRONTEND_ORIGIN")
+    if not origin or request.headers.get("Origin") != origin:
+        return error_response("Request origin is not permitted.", 403)
+    if not request.is_json:
+        return error_response("Content-Type must be application/json.", 415)
+    if request.content_length is None or request.content_length > 16384:
+        return error_response("Invalid or oversized request body.", 413)
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not payload or set(payload) - PROFILE_FIELDS.keys():
+        return error_response("Only permitted profile fields may be updated.", 400)
+    changes = {}
+    for field, value in payload.items():
+        required = field in {"first_name", "last_name"}
+        if value is None and not required:
+            changes[field] = None
+            continue
+        if not isinstance(value, str):
+            return error_response(f"Invalid {field.replace('_', ' ')}.", 400)
+        value = value.strip()
+        if (required and not value) or len(value) > PROFILE_FIELDS[field] or any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in value):
+            return error_response(f"Invalid {field.replace('_', ' ')}.", 400)
+        changes[field] = value or None
+    try:
+        profile = get_student_profile()
+        if profile is None:
+            return error_response("Student profile is unavailable.", 404)
+        changed = False
+        for field, value in changes.items():
+            if getattr(profile, field) != value:
+                setattr(profile, field, value)
+                changed = True
+        if changed:
+            record("student_profile_updated", "student_profile", profile.id)
+            db.session.commit()
+        return get_profile()
+    except SQLAlchemyError:
+        return database_error_response()
+
+
+# Notification ownership is checked against both the notification and its request.
+def notification_scope(profile):
+    return select(StudentNotification).join(SupportRequest, SupportRequest.id == StudentNotification.support_request_id).where(
+        StudentNotification.student_profile_id == profile.id, SupportRequest.student_profile_id == profile.id)
+
+def notification_counts(profile):
+    base = notification_scope(profile)
+    total = db.session.scalar(select(func.count()).select_from(base.subquery()))
+    unread = db.session.scalar(select(func.count()).select_from(base.where(StudentNotification.is_read == false()).subquery()))
+    return dict(total=total, unread=unread, read=total-unread)
+
+@student_bp.get("/notifications/summary")
+@roles_required("student")
+@limiter.limit("60 per minute")
+def notification_summary():
+    try:
+        profile = get_student_profile()
+        if profile is None: return error_response("Student profile unavailable.", 404)
+        return jsonify(summary=notification_counts(profile))
+    except SQLAlchemyError:
+        return database_error_response()
+
+@student_bp.get("/notifications")
+@roles_required("student")
+@limiter.limit("60 per minute")
+def list_notifications():
+    mode = request.args.get("filter", "all")
+    page = request.args.get("page", "1")
+    if mode not in ("all", "unread") or not re.fullmatch(r"[0-9]{1,7}", page) or int(page) < 1:
+        return error_response("Invalid notification filter or page.", 400)
+    try:
+        profile = get_student_profile()
+        if profile is None: return error_response("Student profile unavailable.", 404)
+        summary = notification_counts(profile)
+        total = summary["unread" if mode == "unread" else "total"]
+        pages = max(1, (total + 4)//5)
+        page = min(int(page), pages)
+        stmt = notification_scope(profile)
+        if mode == "unread": stmt = stmt.where(StudentNotification.is_read == false())
+        stmt = stmt.add_columns(SupportRequest.request_reference, SupportRequest.is_archived).order_by(StudentNotification.created_at.desc(), StudentNotification.id.desc()).offset((page-1)*5).limit(5)
+        items = [dict(id=n.id, type=n.notification_type, title=n.title, message=n.message,
+            request_reference=ref, archived=archived, is_read=n.is_read, created_at=utc_isoformat(n.created_at), read_at=utc_isoformat(n.read_at)) for n,ref,archived in db.session.execute(stmt)]
+        return jsonify(items=items, summary=summary, page=page, pages=pages, total=total)
+    except SQLAlchemyError:
+        return database_error_response()
+
+def mark_notifications(notification_id=None):
+    origin = current_app.config.get("STUDENT_FRONTEND_ORIGIN")
+    if not origin or request.headers.get("Origin") != origin:
+        return error_response("Request origin is not permitted.", 403)
+    try:
+        profile = get_student_profile()
+        if profile is None: return error_response("Student profile unavailable.", 404)
+        scope = notification_scope(profile).with_only_columns(StudentNotification.id)
+        if notification_id is not None:
+            if not 0 < notification_id <= 2147483647: return error_response("Invalid notification ID.", 400)
+            scope = scope.where(StudentNotification.id == notification_id)
+            if db.session.scalar(scope) is None: return error_response("Notification not found.", 404)
+        db.session.execute(update(StudentNotification).where(StudentNotification.id.in_(scope), StudentNotification.is_read == false()).values(is_read=True, read_at=utc_now()).execution_options(synchronize_session=False))
+        db.session.commit()
+        return jsonify(summary=notification_counts(profile))
+    except SQLAlchemyError:
+        return database_error_response()
+
+@student_bp.patch("/notifications/<int:notification_id>/read")
+@roles_required("student")
+@limiter.limit("60 per minute")
+def read_notification(notification_id):
+    return mark_notifications(notification_id)
+
+@student_bp.patch("/notifications/read-all")
+@roles_required("student")
+@limiter.limit("20 per minute")
+def read_all_notifications():
+    return mark_notifications()

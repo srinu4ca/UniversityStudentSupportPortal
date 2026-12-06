@@ -122,7 +122,12 @@ class StaffProfile(db.Model):
     first_name = db.Column(db.String(100), nullable=False)
     last_name = db.Column(db.String(100), nullable=False)
 
-    department = db.Column(db.String(150), nullable=True)
+    department_id = db.Column(db.Integer, db.ForeignKey("support_categories.id", name="fk_staff_department"), nullable=False, index=True)
+    department_category = db.relationship("SupportCategory")
+
+    @property
+    def department(self):
+        return self.department_category.name if self.department_category else None
 
     user = db.relationship(
         "User",
