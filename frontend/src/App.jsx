@@ -1,3 +1,4 @@
+import AdminDashboard from "./components/AdminDashboard";
 import StaffDashboard from "./components/StaffDashboard";
 
 import LoginOTPVerification from "./pages/LoginOTPVerification";
@@ -261,6 +262,9 @@ function App() {
                     path="/student-dashboard"
                     element={<StudentDashboard />}
                 />
+                <Route path="/student/notifications" element={<StudentDashboard />} />
+                <Route path="/student/profile" element={<StudentDashboard />} />
+                <Route path="/admin-dashboard" element={<AdminDashboard />} />
                 <Route path="/staff-dashboard" element={<StaffDashboard />} />
                 <Route path="/staff/requests/:reference" element={<StaffDashboard />} />
                 <Route path="/signup" element={<Signup />} />

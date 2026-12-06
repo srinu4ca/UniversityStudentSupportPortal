@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
     GraduationCap, House, Handshake, ClipboardList,
     Bell, CircleUserRound, LogOut, ChevronRight,
@@ -20,6 +20,9 @@ import disabilityIllustration from "../assets/support-services/disability.svg";
 import accommodationIllustration from "../assets/support-services/accommodation.svg";
 import otherIllustration from "../assets/support-services/other.svg";
 import "./StudentDashboard.css";
+import StudentNotifications from "./StudentNotifications";
+import { getNotificationSummary } from "../services/studentApi";
+import StudentProfileEditor from "./StudentProfileEditor";
 
 
 /**
@@ -98,6 +101,11 @@ const menuItems = [
 
 export default function StudentDashboard() {
     const navigate = useNavigate();
+    const pathname = useLocation().pathname;
+    const isProfile = pathname === "/student/profile";
+    const isNotifications = pathname === "/student/notifications";
+    const activePage = isNotifications ? "Notifications" : isProfile ? "My Profile" : "Home";
+    const [unread, setUnread] = useState(null);
 
     const [student, setStudent] = useState(null);
     const [studentProfile, setStudentProfile] = useState(null);
@@ -385,6 +393,28 @@ export default function StudentDashboard() {
         return () => controller.abort();
     }, [student, studentProfile, requestsReloadKey, navigate]);
 
+    useEffect(() => {
+        if (!student || loggingOut) return;
+        const controller = new AbortController();
+        let busy = false;
+        async function refresh() {
+            if (busy) return;
+            busy = true;
+            try {
+                const data = await getNotificationSummary(controller.signal);
+                if (!controller.signal.aborted) setUnread(data.summary.unread);
+            } catch (err) {
+                if (!controller.signal.aborted) {
+                    setUnread(null);
+                    if ([401,403].includes(err.status)) navigate("/", {replace:true});
+                }
+            } finally { busy = false; }
+        }
+        refresh();
+        const timer = setInterval(refresh, 30000);
+        return () => { clearInterval(timer); controller.abort(); };
+    }, [student, loggingOut, pathname, navigate]);
+
     async function handleLogout() {
         if (loggingOut) return;
 
@@ -454,10 +484,18 @@ export default function StudentDashboard() {
 
     function handleNavigation(label) {
         switch (label) {
+            case "Notifications":
+                navigate("/student/notifications");
+                break;
+            case "My Profile":
+                navigate("/student/profile");
+                break;
             case "Home":
+                if (isProfile || isNotifications) { navigate("/student-dashboard"); break; }
                 window.scrollTo({ top: 0, behavior: "instant" });
                 break;
             case "Support Services": {
+                if (isProfile || isNotifications) { navigate("/student-dashboard"); break; }
                 const section = document.getElementById("support-services");
                 if (section) {
                     // Focus the section even when the entire dashboard fits onscreen.
@@ -493,13 +531,14 @@ export default function StudentDashboard() {
                         return (
                             <button
                                 key={item.label}
-                                className={`dashboard-nav-item ${item.label === "Home" ? "active" : ""}`}
+                                className={`dashboard-nav-item ${item.label === activePage ? "active" : ""}`}
                                 type="button"
-                                aria-current={item.label === "Home" ? "page" : undefined}
+                                aria-current={item.label === activePage ? "page" : undefined}
                                 onClick={() => handleNavigation(item.label)}
                             >
                                 <Icon size={22} />
                                 <span>{item.label}</span>
+                                {item.label === "Notifications" && unread > 0 && <span className="notification-count" aria-label={`${unread} unread notifications`}>{unread > 99 ? "99+" : unread}</span>}
                             </button>
                         );
                     })}
@@ -519,13 +558,13 @@ export default function StudentDashboard() {
 
             <div className="dashboard-main">
                 <header className="dashboard-topbar">
-                    <h2>Home</h2>
+                    <h2>{activePage}</h2>
 
                     <div className="dashboard-account">
                         <button
                             className="dashboard-icon-button"
                             aria-label="Notifications"
-                            onClick={() => handleComingSoon("Notifications")}
+                            onClick={() => navigate("/student/notifications")}
                         >
                             <Bell size={23} />
                         </button>
@@ -537,7 +576,7 @@ export default function StudentDashboard() {
                     </div>
                 </header>
 
-                <div className="dashboard-content">
+                {isNotifications ? <StudentNotifications onUnread={setUnread} /> : isProfile ? <StudentProfileEditor profile={studentProfile} onSaved={setStudentProfile} /> : <div className="dashboard-content">
                     <section className="dashboard-welcome">
                         <div className="dashboard-welcome-copy">
                             <h1>Welcome back, {displayName}!</h1>
@@ -785,7 +824,7 @@ export default function StudentDashboard() {
                             <h2>Quick Actions</h2>
 
                             <div className="dashboard-actions-grid">
-                                <button onClick={() => handleComingSoon("Update My Profile")}>
+                                <button onClick={() => navigate("/student/profile")}>
                                     <UserRoundPen size={34} />
                                     <span>Update My Profile</span>
                                 </button>
@@ -804,7 +843,8 @@ export default function StudentDashboard() {
                     </div>
 
                     {error && <p role="alert" className="dashboard-error">{error}</p>}
-                </div>
+                </div>}
+                {isProfile && error && <p role="alert" className="dashboard-error">{error}</p>}
             </div>
         </div>
     );

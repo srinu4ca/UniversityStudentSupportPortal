@@ -26,6 +26,7 @@ from models import (
     SupportCategory,
     SupportRequest,
     CaseNote,
+    AuditLog,
 )
 
 from models.user import utc_now
@@ -36,6 +37,7 @@ TRUSTED_ORIGIN = "http://localhost:5173"
 
 ENDPOINTS = (
     ("GET", "/profile"),
+    ("PATCH", "/profile"),
     ("GET", "/support-categories"),
     ("GET", "/support-requests"),
     ("POST", "/support-requests"),
@@ -112,7 +114,6 @@ def records(app):
         staff_id="TEST-STAFF",
         first_name="Support",
         last_name="Officer",
-        department="Student Services",
     )
 
     active_category = SupportCategory(
@@ -126,6 +127,7 @@ def records(app):
         is_active=False,
     )
 
+    staff.department_category = active_category
     db.session.add_all([
         profile_a,
         profile_b,
@@ -783,3 +785,30 @@ def test_submission_rate_limit(client, records):
 
     assert blocked.status_code == 429
     assert request_count() == before + 10
+
+
+def test_profile_update_ownership_and_audit(client, records):
+    authenticate(client, records["student_a"])
+    response = client.patch(f"{BASE_URL}/profile", json={"first_name": "  Updated  ", "middle_name": None, "course": "Computing"}, headers={"Origin": TRUSTED_ORIGIN})
+    assert response.status_code == 200
+    assert response.get_json()["profile"]["first_name"] == "Updated"
+    db.session.expire_all()
+    assert db.session.get(StudentProfile, records["profile_a"]).first_name == "Updated"
+    assert db.session.get(StudentProfile, records["profile_b"]).first_name == "Student"
+    event = db.session.scalar(select(AuditLog).where(AuditLog.event == "student_profile_updated"))
+    assert event.actor_id == records["student_a"]
+    assert event.target_id == str(records["profile_a"])
+
+@pytest.mark.parametrize("payload", [{"first_name": " "}, {"last_name": None}, {"course": 12}, {"first_name": "x"*101}, {"role": "admin"}, {"student_id": "OTHER"}, {"email": "other@example.test"}, {"user_id": 2}, {"is_active": False}, {"is_email_verified": False}, {"password_hash": "x"}, {}, {"first_name": "Good", "semester": []}])
+def test_invalid_profile_update(client, records, payload):
+    authenticate(client, records["student_a"])
+    response = client.patch(f"{BASE_URL}/profile", json=payload, headers={"Origin": TRUSTED_ORIGIN})
+    assert response.status_code == 400
+    db.session.expire_all()
+    assert db.session.get(StudentProfile, records["profile_a"]).first_name == "Student"
+
+@pytest.mark.parametrize("origin", [None, "https://untrusted.example"])
+def test_profile_update_origin(client, records, origin):
+    authenticate(client, records["student_a"])
+    headers = {"Origin": origin} if origin else {}
+    assert client.patch(f"{BASE_URL}/profile", json={"first_name": "Changed"}, headers=headers).status_code == 403

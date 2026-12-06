@@ -303,3 +303,65 @@ export async function logoutStudent() {
         { method: "POST" }
     );
 }
+
+export async function updateStudentProfile(fields) {
+    const result = await apiRequest("/student/profile", { method: "PATCH", body: fields });
+    if (result.status !== "success" || !result.profile || typeof result.profile !== "object" || Array.isArray(result.profile)) {
+        throw new ApiError("Unable to confirm profile update.");
+    }
+    return result.profile;
+}
+
+
+/** Validate the notification summary returned by Flask. */
+function validateNotificationSummary(result) {
+    const summary = result.summary;
+    if (!summary || ![summary.total, summary.unread, summary.read].every(
+        value => Number.isSafeInteger(value) && value >= 0
+    )) {
+        throw new ApiError("Unable to retrieve notification counts.");
+    }
+    return result;
+}
+
+export async function getNotificationSummary(signal) {
+    return validateNotificationSummary(await apiRequest(
+        "/student/notifications/summary", { signal }
+    ));
+}
+
+export async function getNotifications(filter = "all", page = 1, signal) {
+    if (!["all", "unread"].includes(filter) || !Number.isSafeInteger(page) || page < 1 || page > 9999999) {
+        throw new ApiError("Invalid notification filter or page.", 400);
+    }
+    const parameters = new URLSearchParams({ filter, page: String(page) });
+    const result = validateNotificationSummary(await apiRequest(
+        `/student/notifications?${parameters.toString()}`, { signal }
+    ));
+    if (!Array.isArray(result.items) || !Number.isSafeInteger(result.page) ||
+        !Number.isSafeInteger(result.pages) || !Number.isSafeInteger(result.total) ||
+        result.page < 1 || result.pages < result.page || result.total < 0 ||
+        !result.items.every(item => item && Number.isSafeInteger(item.id) && item.id > 0 &&
+            typeof item.type === "string" && typeof item.title === "string" &&
+            typeof item.message === "string" && typeof item.request_reference === "string" &&
+            typeof item.archived === "boolean" && typeof item.is_read === "boolean" &&
+            typeof item.created_at === "string" && !Number.isNaN(Date.parse(item.created_at)))) {
+        throw new ApiError("Unable to retrieve your notifications.");
+    }
+    return result;
+}
+
+export async function markNotificationRead(notificationId) {
+    if (!Number.isSafeInteger(notificationId) || notificationId < 1 || notificationId > 2147483647) {
+        throw new ApiError("Invalid notification ID.", 400);
+    }
+    return validateNotificationSummary(await apiRequest(
+        `/student/notifications/${notificationId}/read`, { method: "PATCH" }
+    ));
+}
+
+export async function markAllNotificationsRead() {
+    return validateNotificationSummary(await apiRequest(
+        "/student/notifications/read-all", { method: "PATCH" }
+    ));
+}

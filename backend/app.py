@@ -71,6 +71,8 @@ from security.authorization import roles_required
 app.register_blueprint(auth_bp)
 app.register_blueprint(student_bp)
 app.register_blueprint(staff_bp)
+from routes.admin import admin_bp
+app.register_blueprint(admin_bp)
 
 @app.errorhandler(429)
 def handle_rate_limit_error(error):

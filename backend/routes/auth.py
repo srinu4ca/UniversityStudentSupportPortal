@@ -510,14 +510,20 @@ def login_student():
             email=email
         ).first()
 
-        if user is None or user.role not in {"student", "staff"} or not check_password_hash(
+        if user is None or user.role not in {"student", "staff", "admin"} or not check_password_hash(
             user.password_hash, password
         ):
+            from services.audit import record
+            record("login_failed", "authentication", outcome="denied")
+            db.session.commit()
             return jsonify({
                 "message": "Invalid email or password."
             }), 401
 
-        if not user.is_active or not user.is_email_verified:
+        if not user.is_active or (not user.is_email_verified and user.role not in {"staff", "admin"}):
+            from services.audit import record
+            record("login_denied", "authentication", outcome="denied")
+            db.session.commit()
             return jsonify({
                 "message": "Please complete email verification."
             }), 403
@@ -704,10 +710,10 @@ def get_pending_login_challenge():
 
     if (
         user is None
-        or user.role not in {"student", "staff"}
+        or user.role not in {"student", "staff", "admin"}
         or user.role != session.get("pending_login_role")
         or not user.is_active
-        or not user.is_email_verified
+        or (not user.is_email_verified and user.role not in {"staff", "admin"})
     ):
         session.clear()
 
@@ -898,6 +904,8 @@ def verify_login_otp():
                     )
                 }), 409
 
+            from services.audit import record
+            record("otp_failed", "authentication", actor=user, outcome="denied")
             db.session.commit()
 
             remaining = (
@@ -930,6 +938,9 @@ def verify_login_otp():
                 )
             }), 409
 
+        user.is_email_verified = True
+        from services.audit import record
+        record("login_success", "user", user.id, actor=user)
         user_data = {
             "id": user.id,
             "email": user.email,
@@ -1188,7 +1199,17 @@ def check_authenticated_session():
 
 @auth_bp.post("/logout")
 def logout_student():
+    from services.audit import record
+    uid = session.get("user_id")
+    user = db.session.get(User, uid) if isinstance(uid, int) else None
     session.clear()
+    if user:
+        try:
+            record("logout", "user", user.id, actor=user)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            current_app.logger.error("Logout audit failed")
 
     return jsonify({
         "status": "success",

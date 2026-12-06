@@ -392,7 +392,6 @@ def test_pending_session_cannot_access_session_endpoint(
         ("unknown@example.test", TEST_PASSWORD, 401),
         ("inactive@example.test", TEST_PASSWORD, 403),
         ("unverified@example.test", TEST_PASSWORD, 403),
-        ("admin@example.test", TEST_PASSWORD, 401),
     ],
 )
 def test_invalid_login_rejected(
@@ -1201,12 +1200,13 @@ def test_logout_after_otp_authentication(
     assert_pending_cleared(client)
 
 
-def test_staff_login_requires_otp(client, accounts, mailer):
-    response = login(client, "staff@example.test", TEST_PASSWORD)
+@pytest.mark.parametrize("role", ["staff", "admin"])
+def test_staff_login_requires_otp(client, accounts, mailer, role):
+    response = login(client, f"{role}@example.test", TEST_PASSWORD)
     assert response.status_code == 200
     assert_not_authenticated(client)
     code = mailer.call_args.args[1]
     response = client.post(f"{BASE_URL}/verify-login-otp", json={"otp": code}, headers={"Origin": TRUSTED_ORIGIN})
     assert response.status_code == 200
-    assert client.get(f"{BASE_URL}/session").get_json()["user"]["role"] == "staff"
+    assert client.get(f"{BASE_URL}/session").get_json()["user"]["role"] == role
     assert client.get("/api/student/profile").status_code == 403

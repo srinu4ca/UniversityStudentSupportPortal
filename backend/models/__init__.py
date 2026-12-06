@@ -10,3 +10,5 @@ from .support import (
     SupportRequest,
     CaseNote,
 )
+from .admin import AdminProfile, AuditLog
+from .notification import StudentNotification
