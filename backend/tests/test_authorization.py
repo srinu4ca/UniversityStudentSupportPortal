@@ -76,6 +76,7 @@ def make_user(
     role="student",
     is_active=True,
     is_email_verified=True,
+    auth_version=0,
 ):
     """Create a simulated database user."""
 
@@ -84,14 +85,16 @@ def make_user(
         role=role,
         is_active=is_active,
         is_email_verified=is_email_verified,
+        auth_version=auth_version,
     )
 
 
-def authenticate(client, user_id=1):
+def authenticate(client, user_id=1, auth_version=0):
     """Simulate an already authenticated session."""
 
     with client.session_transaction() as session:
         session["user_id"] = user_id
+        session["auth_version"] = auth_version
 
 
 @pytest.mark.parametrize(
@@ -281,3 +284,22 @@ def test_invalid_role_configuration(roles):
 
     with pytest.raises(ValueError):
         roles_required(*roles)
+
+
+@pytest.mark.parametrize("session_version,expected_status", [(0, 401), (1, 200)])
+def test_session_version_enforced(app, client, session_version, expected_status):
+    """A password reset revokes older sessions while allowing fresh sign-ins."""
+    authenticate(client, auth_version=session_version)
+
+    with app.app_context():
+        with patch.object(db.session, "get", return_value=make_user(auth_version=1)):
+            response = client.get("/protected")
+
+    assert response.status_code == expected_status
+    with client.session_transaction() as session:
+        if expected_status == 401:
+            assert "user_id" not in session
+            assert "auth_version" not in session
+        else:
+            assert session["user_id"] == 1
+            assert session["auth_version"] == 1

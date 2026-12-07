@@ -6,12 +6,12 @@ from datetime import datetime, timedelta, timezone
 import time
 
 from models import EmailOTP
-from services.email_service import send_otp_email
+from services.email_service import send_otp_email, queue_recovery_email
 from services.otp_service import generate_otp, hash_otp, verify_otp_hash
 import re
 
 from flask import Blueprint, g, jsonify, request, session
-from sqlalchemy import func, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -614,6 +614,7 @@ def login_student():
 
         user_id = user.id
         login_role = user.role
+        auth_version = user.auth_version
         user_email = user.email
         otp_id = new_otp.id
 
@@ -637,6 +638,7 @@ def login_student():
         # Store pending authentication only.
         session.clear()
         session["pending_login_role"] = login_role
+        session["pending_auth_version"] = auth_version
         session["pending_login_user_id"] = user_id
         session["pending_login_otp_id"] = otp_id
         session["pending_login_expires"] = pending_deadline
@@ -713,6 +715,7 @@ def get_pending_login_challenge():
         user is None
         or user.role not in {"student", "staff", "admin"}
         or user.role != session.get("pending_login_role")
+        or user.auth_version != session.get("pending_auth_version", 0)
         or not user.is_active
         or (not user.is_email_verified and user.role not in {"staff", "admin"})
     ):
@@ -939,6 +942,7 @@ def verify_login_otp():
                 )
             }), 409
 
+        auth_version = user.auth_version
         user.is_email_verified = True
         from services.audit import record
         record("login_success", "user", user.id, actor=user)
@@ -953,6 +957,7 @@ def verify_login_otp():
         # Authentication is granted only after successful
         # atomic OTP consumption.
         start_authenticated_session(user_data["id"])
+        session["auth_version"] = auth_version
 
         return jsonify({
             "status": "success",
@@ -1214,3 +1219,167 @@ def logout_student():
         "status": "success",
         "message": "Logged out successfully."
     }), 200
+
+
+RESET_PURPOSE = "password_reset"
+RESET_RESPONSE = "If recovery is available for that email, a code will be sent."
+RESET_INVALID = "The password reset code or session is invalid or expired."
+RESET_MAX_ATTEMPTS = 5
+
+
+def reset_payload():
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else {}
+
+
+def reset_account(*, email=None, user_id=None):
+    """Serialise reset actions for one account across browser sessions."""
+    statement = select(User).with_hint(User, "WITH (UPDLOCK, HOLDLOCK)", dialect_name="mssql")
+    statement = statement.where(User.email == email) if email is not None else statement.where(User.id == user_id)
+    user = db.session.scalars(statement).first()
+    if (
+        user is None or not user.is_active
+        or user.role not in {"student", "staff", "admin"}
+        or (user.role == "student" and not user.is_email_verified)
+    ):
+        return None
+    return user
+
+
+def latest_reset_otp(user_id):
+    return (
+        EmailOTP.query.filter_by(user_id=user_id, purpose=RESET_PURPOSE)
+        .order_by(EmailOTP.created_at.desc(), EmailOTP.id.desc())
+        .first()
+    )
+
+
+def reset_email(data):
+    email = data.get("email")
+    if isinstance(email, str) and len(email) <= 255:
+        return email.strip().lower()
+    return ""
+
+
+@auth_bp.post("/password-reset/request")
+@limiter.limit("8 per hour")
+def request_password_reset():
+    email = reset_email(reset_payload())
+    if not email:
+        return jsonify(message="Enter your email address."), 400
+    session.pop("password_reset", None)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    delivery = None
+
+    try:
+        user = reset_account(email=email)
+        if user is not None:
+            latest = latest_reset_otp(user.id)
+            issued = EmailOTP.query.filter(
+                EmailOTP.user_id == user.id,
+                EmailOTP.purpose == RESET_PURPOSE,
+                EmailOTP.created_at > now - timedelta(hours=1),
+            ).count()
+            if issued < 4 and (latest is None or now >= latest.created_at + timedelta(seconds=60)):
+                db.session.execute(
+                    update(EmailOTP).where(
+                        EmailOTP.user_id == user.id,
+                        EmailOTP.purpose == RESET_PURPOSE,
+                        EmailOTP.consumed_at.is_(None),
+                    ).values(consumed_at=now)
+                )
+                code = generate_otp()
+                otp = EmailOTP(
+                    user_id=user.id, purpose=RESET_PURPOSE, otp_hash="",
+                    created_at=now, expires_at=now + timedelta(minutes=5),
+                )
+                db.session.add(otp)
+                db.session.flush()
+                otp.otp_hash = hash_otp(user.id, otp.id, code)
+                delivery = (user.email, code)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        delivery = None
+        current_app.logger.error("Password reset request could not be recorded")
+
+    # SMTP runs outside the HTTP request so mail delivery does not affect its response.
+    if delivery is not None:
+        queue_recovery_email(*delivery)
+    return jsonify(message=RESET_RESPONSE), 202
+
+
+@auth_bp.post("/password-reset/verify")
+@limiter.limit("15 per hour")
+def verify_password_reset():
+    data = reset_payload()
+    email, code = reset_email(data), data.get("code")
+    if not email or not isinstance(code, str) or not re.fullmatch(r"[0-9]{6}", code):
+        return jsonify(message="Enter your email and six-digit code."), 400
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    try:
+        user = reset_account(email=email)
+        otp = latest_reset_otp(user.id) if user is not None else None
+        if otp is None or otp.consumed_at is not None or otp.expires_at <= now or otp.attempts >= RESET_MAX_ATTEMPTS:
+            db.session.rollback()
+            return jsonify(message=RESET_INVALID), 400
+        if not verify_otp_hash(user.id, otp.id, code, otp.otp_hash):
+            otp.attempts += 1
+            if otp.attempts >= RESET_MAX_ATTEMPTS:
+                otp.consumed_at = now
+            db.session.commit()
+            return jsonify(message=RESET_INVALID), 400
+
+        otp.consumed_at = now
+        proof = {"user": user.id, "otp": otp.id, "version": user.auth_version, "expires": int(time.time()) + 300}
+        db.session.commit()
+        session["password_reset"] = proof
+        return jsonify(message="Code verified. Choose a new password."), 200
+    except Exception:
+        db.session.rollback()
+        current_app.logger.error("Password reset verification failed")
+        return jsonify(message="Unable to verify the code. Please try again."), 503
+
+
+@auth_bp.post("/password-reset/complete")
+@limiter.limit("10 per hour")
+def complete_password_reset():
+    password = reset_payload().get("password")
+    if (
+        not isinstance(password, str) or not 12 <= len(password) <= 128
+        or not re.search(r"[A-Z]", password)
+        or not re.search(r"[0-9]", password)
+        or not re.search(r"[^A-Za-z0-9]", password)
+    ):
+        return jsonify(message="Use 12–128 characters, including an uppercase letter, a number and a special character."), 400
+
+    proof = session.get("password_reset")
+    if not isinstance(proof, dict) or proof.get("expires", 0) <= int(time.time()):
+        session.pop("password_reset", None)
+        return jsonify(message=RESET_INVALID), 400
+
+    try:
+        user = reset_account(user_id=proof["user"])
+        otp = latest_reset_otp(user.id) if user is not None else None
+        if (
+            otp is None or otp.id != proof["otp"] or otp.consumed_at is None
+            or user.auth_version != proof["version"]
+        ):
+            db.session.rollback()
+            session.pop("password_reset", None)
+            return jsonify(message=RESET_INVALID), 400
+
+        from services.audit import record
+        user.password_hash = generate_password_hash(password, method="scrypt")
+        user.auth_version += 1
+        record("password_reset_completed", "user", user.id, actor=user)
+        email = user.email
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.error("Password reset could not be completed")
+        return jsonify(message="Unable to reset the password. Please try again."), 503
+
+    session.clear()
+    queue_recovery_email(email)
+    return jsonify(message="Password updated. Sign in with your new password."), 200

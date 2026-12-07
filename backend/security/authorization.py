@@ -63,6 +63,10 @@ def login_required(view_function):
                 "message": "Access denied."
             }), 403
 
+        if session.get("auth_version", 0) != user.auth_version:
+            session.clear()
+            return jsonify({"message": "Please log in to continue."}), 401
+
         # Make the validated user available during this request.
         g.current_user = user
 
