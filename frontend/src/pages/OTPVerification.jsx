@@ -1,3 +1,4 @@
+import { secureFetch } from "../services/secureApi.js";
 
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -16,6 +17,7 @@ export default function OTPVerification() {
     const [isVerifying, setIsVerifying] = useState(false);
     const [isResending, setIsResending] = useState(false);
     const [retryAfter, setRetryAfter] = useState(0);
+    const [isVerified, setIsVerified] = useState(false);
 
 
     useEffect(() => {
@@ -33,6 +35,10 @@ export default function OTPVerification() {
 
     async function handleVerify(event) {
         event.preventDefault();
+
+        if (isVerifying || isResending || isVerified) {
+            return;
+        }
 
         setError("");
         setMessage("");
@@ -52,7 +58,7 @@ export default function OTPVerification() {
         setIsVerifying(true);
 
         try {
-            const response = await fetch(
+            const response = await secureFetch(
                 "http://127.0.0.1:5000/api/auth/verify-otp",
                 {
                     method: "POST",
@@ -66,15 +72,32 @@ export default function OTPVerification() {
                 }
             );
 
-            const result = await response.json();
+            const result = await response.json().catch(() => null);
+
+            if (response.status === 429) {
+                setError(
+                    result?.message ||
+                    "Too many verification requests. Please wait before trying again."
+                );
+                return;
+            }
 
             if (!response.ok) {
                 setError(
-                    result.message ||
+                    result?.message ||
                     "OTP verification failed. Please try again."
                 );
                 return;
             }
+
+            if (!result || typeof result !== "object" || Array.isArray(result)) {
+                setError(
+                    "Unexpected server response. Please try again later."
+                );
+                return;
+            }
+
+            setIsVerified(true);
 
             setMessage(
                 "Email verified successfully! Redirecting to login..."
@@ -100,6 +123,10 @@ export default function OTPVerification() {
 
 
     async function handleResend() {
+        if (isResending || isVerifying || isVerified || retryAfter > 0) {
+            return;
+        }
+
         setError("");
         setMessage("");
 
@@ -108,14 +135,10 @@ export default function OTPVerification() {
             return;
         }
 
-        if (isResending || isVerifying) {
-            return;
-        }
-
         setIsResending(true);
 
         try {
-            const response = await fetch(
+            const response = await secureFetch(
                 "http://127.0.0.1:5000/api/auth/resend-otp",
                 {
                     method: "POST",
@@ -128,16 +151,35 @@ export default function OTPVerification() {
                 }
             );
 
-            const result = await response.json();
+            const result = await response.json().catch(() => null);
 
-            if (!response.ok) {
-                if (response.status === 429) {
-                    setRetryAfter(result.retry_after || 60);
-                }
+            if (response.status === 429) {
+                const retrySeconds = Number(result?.retry_after);
+
+                setRetryAfter(
+                    Number.isFinite(retrySeconds) && retrySeconds > 0
+                        ? Math.ceil(retrySeconds)
+                        : 60
+                );
 
                 setError(
-                    result.message ||
+                    result?.message ||
+                    "Too many OTP resend requests. Please wait before trying again."
+                );
+                return;
+            }
+
+            if (!response.ok) {
+                setError(
+                    result?.message ||
                     "Unable to resend OTP. Please try again."
+                );
+                return;
+            }
+
+            if (!result || typeof result !== "object" || Array.isArray(result)) {
+                setError(
+                    "Unexpected server response. Please try again later."
                 );
                 return;
             }
@@ -197,6 +239,7 @@ export default function OTPVerification() {
                             setMessage("");
                         }}
                         placeholder="Enter 6-digit OTP"
+                        disabled={isVerifying || isResending || isVerified}
                         required
                     />
 
@@ -211,10 +254,14 @@ export default function OTPVerification() {
                     <button
                         type="submit"
                         className="otp-verify"
-                        disabled={isVerifying}
+                        disabled={isVerifying || isResending || isVerified}
                     >
                         <ShieldCheck size={18} />
-                        {isVerifying ? "Verifying..." : "Verify & Proceed"}
+                        {isVerified
+                            ? "Verified"
+                            : isVerifying
+                                ? "Verifying..."
+                                : "Verify & Proceed"}
                     </button>
                 </form>
 
@@ -226,7 +273,7 @@ export default function OTPVerification() {
                     type="button"
                     className="otp-resend"
                     onClick={handleResend}
-                    disabled={isResending || isVerifying || retryAfter > 0}
+                    disabled={isResending || isVerifying || isVerified || retryAfter > 0}
                 >
                     {isResending
                         ? "Sending OTP..."
@@ -241,7 +288,7 @@ export default function OTPVerification() {
                 </Link>
 
                 <p className="otp-footer">
-                    University Student Support Portal
+                    University Student Support
                 </p>
             </div>
         </main>

@@ -1,0 +1,1101 @@
+
+/* Shared student support request page styling. */
+
+.student-request-page {
+    min-height: 100vh;
+    background: #f8f9fc;
+    color: #202027;
+    font-family: Calibri, Carlito, "Segoe UI", sans-serif;
+    --request-primary: #800020;
+    --request-primary-hover: #650019;
+    --request-border: #dcdde4;
+    --request-error: #a00030;
+}
+
+    .student-request-page * {
+        box-sizing: border-box;
+    }
+
+.student-request-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 35px;
+    background: var(--request-primary);
+    color: white;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.student-request-container {
+    max-width: 950px;
+    margin: 0 auto;
+    padding: 30px 25px 50px;
+}
+
+.student-request-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--request-primary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 24px;
+}
+
+    .student-request-back:hover {
+        text-decoration: underline;
+    }
+
+.student-request-heading {
+    margin-bottom: 24px;
+}
+
+    .student-request-heading h1 {
+        margin: 0 0 10px;
+        color: var(--request-primary);
+        font-size: 30px;
+    }
+
+    .student-request-heading p {
+        margin: 0;
+        color: #62636d;
+        line-height: 1.6;
+    }
+
+.student-request-card {
+    background: white;
+    border: 1px solid #e6e7ec;
+    border-radius: 14px;
+    padding: 30px;
+    box-shadow: 0 4px 12px #00000008;
+}
+
+.student-request-field {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 24px;
+}
+
+    .student-request-field label {
+        font-size: 15px;
+        font-weight: 600;
+        color: #202027;
+    }
+
+    .student-request-field input,
+    .student-request-field select,
+    .student-request-field textarea {
+        width: 100%;
+        padding: 13px 15px;
+        border: 1px solid var(--request-border);
+        border-radius: 8px;
+        background: white;
+        color: #202027;
+        font-family: inherit;
+        font-size: 15px;
+        line-height: 1.5;
+    }
+
+    .student-request-field textarea {
+        min-height: 160px;
+        resize: vertical;
+    }
+
+        .student-request-field input:focus,
+        .student-request-field select:focus,
+        .student-request-field textarea:focus {
+            outline: 2px solid #80002035;
+            border-color: var(--request-primary);
+        }
+
+    .student-request-field [aria-invalid="true"] {
+        border-color: var(--request-error);
+    }
+
+    .student-request-field input:disabled,
+    .student-request-field select:disabled,
+    .student-request-field textarea:disabled {
+        background: #f3f3f5;
+        cursor: not-allowed;
+    }
+
+.student-request-counter {
+    text-align: right;
+    font-size: 12px;
+    color: #666873;
+}
+
+.student-request-field-error {
+    color: var(--request-error);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+    .student-request-field-error:empty {
+        display: none;
+    }
+
+.student-request-privacy {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    background: #faf0f3;
+    border: 1px solid #f0dce3;
+    border-radius: 9px;
+    padding: 17px;
+    color: var(--request-primary);
+    margin-bottom: 25px;
+}
+
+    .student-request-privacy svg {
+        flex-shrink: 0;
+    }
+
+    .student-request-privacy p {
+        margin: 6px 0 0;
+        color: #55545d;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+.student-request-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.student-request-primary,
+.student-request-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.student-request-primary {
+    background: var(--request-primary);
+    border: 1px solid var(--request-primary);
+    color: white;
+}
+
+    .student-request-primary:hover {
+        background: var(--request-primary-hover);
+    }
+
+.student-request-secondary {
+    background: white;
+    color: var(--request-primary);
+    border: 1px solid var(--request-primary);
+}
+
+    .student-request-secondary:hover {
+        background: #faf0f3;
+    }
+
+    .student-request-primary:disabled,
+    .student-request-secondary[aria-disabled="true"] {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+.student-request-page button:focus-visible,
+.student-request-page a:focus-visible {
+    outline: 3px solid #a65b70;
+    outline-offset: 3px;
+}
+
+.student-request-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+    margin-bottom: 20px;
+    border: 1px solid #efc7ce;
+    border-radius: 8px;
+    background: #fff1f3;
+    color: var(--request-error);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+    .student-request-alert svg {
+        flex-shrink: 0;
+    }
+
+.student-request-success {
+    text-align: center;
+    padding: 40px 25px;
+}
+
+    .student-request-success > svg {
+        color: #22863a;
+    }
+
+    .student-request-success h2 {
+        color: #226b35;
+        margin: 16px 0 10px;
+    }
+
+    .student-request-success p {
+        color: #55545d;
+        line-height: 1.6;
+    }
+
+.student-request-reference {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    margin: 25px auto;
+    background: #f8f9fc;
+    border: 1px solid #e6e7ec;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+
+    .student-request-reference span {
+        color: #62636d;
+        font-size: 13px;
+    }
+
+    .student-request-reference strong {
+        color: var(--request-primary);
+        font-size: 17px;
+    }
+
+.student-request-success .student-request-actions {
+    justify-content: center;
+}
+
+@media (max-width: 700px) {
+
+    .student-request-header {
+        padding: 17px 20px;
+        font-size: 15px;
+    }
+
+    .student-request-container {
+        padding: 22px 16px 35px;
+    }
+
+    .student-request-heading h1 {
+        font-size: 25px;
+    }
+
+    .student-request-card {
+        padding: 20px;
+    }
+
+    .student-request-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .student-request-primary,
+    .student-request-secondary {
+        width: 100%;
+    }
+}
+
+
+/* =========================================================
+   STUDENT SUPPORT PORTAL
+   Shared My Requests and Request Details styling
+   ========================================================= */
+
+
+/* =========================================================
+   1. Shared design variables
+   ========================================================= */
+
+.student-request-page {
+    --sr-primary: #800020;
+    --sr-primary-hover: #650019;
+    --sr-text: #1f2937;
+    --sr-muted: #64748b;
+    --sr-border: #e2e8f0;
+    --sr-surface: #ffffff;
+    --sr-surface-muted: #f8fafc;
+}
+
+
+/* =========================================================
+   2. Page container widths
+   ========================================================= */
+
+.student-request-container.student-request-list-container {
+    width: 100%;
+    max-width: 1400px;
+    box-sizing: border-box;
+}
+
+.student-request-container.student-request-details-container {
+    width: 100%;
+    max-width: 1000px;
+    box-sizing: border-box;
+}
+
+
+/* =========================================================
+   3. My Requests page heading
+   ========================================================= */
+
+.student-request-list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+    .student-request-list-heading .student-request-heading {
+        margin-bottom: 0;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .student-request-list-heading .student-request-primary {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+
+/* =========================================================
+   4. Request history card heading
+   ========================================================= */
+
+.student-request-list-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+    .student-request-list-title h2 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--sr-text);
+    }
+
+    .student-request-list-title > span {
+        font-size: 14px;
+        color: var(--sr-muted);
+        font-weight: 500;
+    }
+
+
+/* =========================================================
+   5. Responsive request history table
+   ========================================================= */
+
+.student-request-table-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--sr-border);
+    border-radius: 10px;
+    box-sizing: border-box;
+}
+
+.student-request-table {
+    width: 100%;
+    min-width: 1000px;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 14px;
+    color: var(--sr-text);
+}
+
+    .student-request-table thead {
+        background-color: #f8fafc;
+    }
+
+    .student-request-table th {
+        padding: 16px 14px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #475569;
+        white-space: nowrap;
+        border-bottom: 1px solid var(--sr-border);
+    }
+
+    .student-request-table td {
+        padding: 18px 14px;
+        vertical-align: middle;
+        border-bottom: 1px solid var(--sr-border);
+    }
+
+    .student-request-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .student-request-table tbody tr {
+        transition: background-color 0.15s ease;
+    }
+
+        .student-request-table tbody tr:hover {
+            background-color: #fff8fa;
+        }
+
+    .student-request-table th:nth-child(3),
+    .student-request-table th:nth-child(4),
+    .student-request-table th:nth-child(5),
+    .student-request-table th:nth-child(6),
+    .student-request-table td:nth-child(3),
+    .student-request-table td:nth-child(4),
+    .student-request-table td:nth-child(5),
+    .student-request-table td:nth-child(6) {
+        white-space: nowrap;
+    }
+
+
+/* =========================================================
+   6. Request ID, category and subject
+   ========================================================= */
+
+.student-request-table-reference {
+    color: var(--sr-primary);
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 160px;
+    max-width: 210px;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+
+.student-request-table-category {
+    color: var(--sr-text);
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.student-request-table-subject {
+    color: var(--sr-muted);
+    font-size: 13px;
+    line-height: 1.6;
+    min-width: 180px;
+    max-width: 280px;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   7. Support request status indicators
+   ========================================================= */
+
+.student-request-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+    .student-request-status.new {
+        background-color: #deedff;
+        color: #174b8b;
+    }
+
+    .student-request-status.in-progress {
+        background-color: #fff0c9;
+        color: #805000;
+    }
+
+    .student-request-status.awaiting-student {
+        background-color: #eee4ff;
+        color: #6231ad;
+    }
+
+    .student-request-status.closed {
+        background-color: #e1f5dd;
+        color: #246b2c;
+    }
+
+    .student-request-status.unknown {
+        background-color: #e2e8f0;
+        color: #475569;
+    }
+
+
+/* =========================================================
+   8. View request action
+   ========================================================= */
+
+.student-request-view-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 2px;
+    color: var(--sr-primary);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+    .student-request-view-link:hover {
+        color: var(--sr-primary-hover);
+        text-decoration: underline;
+    }
+
+
+/* =========================================================
+   9. Pagination
+   ========================================================= */
+
+.student-request-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 24px;
+    color: var(--sr-muted);
+    font-size: 13px;
+}
+
+.student-request-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.student-request-page-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid var(--sr-border);
+    border-radius: 8px;
+    background-color: var(--sr-surface);
+    color: var(--sr-primary);
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+    .student-request-page-button:hover:not(:disabled) {
+        background-color: #fff1f5;
+        border-color: var(--sr-primary);
+    }
+
+    .student-request-page-button:disabled {
+        background-color: #f1f5f9;
+        color: #94a3b8;
+        cursor: not-allowed;
+    }
+
+.student-request-page-number {
+    color: var(--sr-text);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+
+/* =========================================================
+   10. Empty request history
+   ========================================================= */
+
+.student-request-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 56px 24px;
+    gap: 16px;
+}
+
+    .student-request-empty > svg {
+        color: var(--sr-primary);
+    }
+
+    .student-request-empty h2 {
+        margin: 0;
+        color: var(--sr-text);
+        font-size: 22px;
+    }
+
+    .student-request-empty p {
+        margin: 0;
+        max-width: 440px;
+        color: var(--sr-muted);
+        line-height: 1.7;
+    }
+
+    .student-request-empty .student-request-primary {
+        margin-top: 8px;
+    }
+
+
+/* =========================================================
+   11. Request Details card
+   ========================================================= */
+
+.student-request-details-card,
+.student-request-staff-card {
+    margin-bottom: 24px;
+    min-width: 0;
+}
+
+.student-request-details-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-bottom: 24px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--sr-border);
+}
+
+.student-request-details-reference {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+    .student-request-details-reference > span {
+        color: var(--sr-muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .student-request-details-reference > strong {
+        color: var(--sr-primary);
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+    }
+
+.student-request-details-header .student-request-status {
+    flex-shrink: 0;
+}
+
+
+/* =========================================================
+   12. Request metadata grid
+   ========================================================= */
+
+.student-request-details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 32px;
+    margin: 0;
+}
+
+.student-request-detail-item {
+    min-width: 0;
+}
+
+    .student-request-detail-item dt {
+        margin-bottom: 8px;
+        color: var(--sr-muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .student-request-detail-item dd {
+        margin: 0;
+        color: var(--sr-text);
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+    }
+
+
+/* =========================================================
+   13. Subject and description
+   ========================================================= */
+
+.student-request-detail-section {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--sr-border);
+}
+
+    .student-request-detail-section h2 {
+        margin: 0 0 12px;
+        color: var(--sr-text);
+        font-size: 17px;
+        font-weight: 700;
+    }
+
+.student-request-detail-subject {
+    margin: 0;
+    color: var(--sr-text);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.student-request-detail-description {
+    padding: 18px;
+    background-color: var(--sr-surface-muted);
+    border: 1px solid var(--sr-border);
+    border-radius: 10px;
+    color: var(--sr-text);
+    font-size: 15px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   14. Assigned support staff
+   ========================================================= */
+
+.student-request-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+    .student-request-section-heading > svg {
+        color: var(--sr-primary);
+        flex-shrink: 0;
+    }
+
+    .student-request-section-heading h2 {
+        margin: 0;
+        color: var(--sr-text);
+        font-size: 18px;
+        font-weight: 700;
+    }
+
+.student-request-unassigned {
+    padding: 18px;
+    background-color: var(--sr-surface-muted);
+    border: 1px solid var(--sr-border);
+    border-radius: 10px;
+}
+
+    .student-request-unassigned strong {
+        color: var(--sr-text);
+        font-size: 15px;
+    }
+
+    .student-request-unassigned p {
+        margin: 8px 0 0;
+        color: var(--sr-muted);
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+
+/* =========================================================
+   15. Request Details footer
+   ========================================================= */
+
+.student-request-details-container > .student-request-privacy {
+    margin-top: 24px;
+    margin-bottom: 24px;
+}
+
+.student-request-details-container > .student-request-actions {
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+
+/* =========================================================
+   16. Keyboard accessibility
+   ========================================================= */
+
+.student-request-page-button:focus-visible,
+.student-request-view-link:focus-visible,
+.student-request-table-scroll:focus-visible,
+.student-request-page .student-request-primary:focus-visible,
+.student-request-page .student-request-secondary:focus-visible,
+.student-request-page .student-request-back:focus-visible {
+    outline: 3px solid var(--sr-primary);
+    outline-offset: 3px;
+}
+
+
+/* =========================================================
+   17. Tablet responsiveness
+   ========================================================= */
+
+@media (max-width: 1024px) {
+
+    .student-request-container.student-request-list-container {
+        padding-left: 24px;
+        padding-right: 24px;
+    }
+
+    .student-request-table th,
+    .student-request-table td {
+        padding: 14px 12px;
+    }
+}
+
+
+/* =========================================================
+   18. Mobile responsiveness
+   ========================================================= */
+
+@media (max-width: 640px) {
+
+    .student-request-container.student-request-list-container,
+    .student-request-container.student-request-details-container {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .student-request-list-heading {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+
+        .student-request-list-heading .student-request-primary {
+            width: 100%;
+            box-sizing: border-box;
+            justify-content: center;
+        }
+
+    .student-request-list-container .student-request-card,
+    .student-request-details-container .student-request-card {
+        padding: 20px 16px;
+        box-sizing: border-box;
+        min-width: 0;
+    }
+
+    .student-request-list-title {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .student-request-pagination {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .student-request-details-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .student-request-details-reference {
+        width: 100%;
+    }
+
+        .student-request-details-reference > strong {
+            font-size: 14px;
+        }
+
+    .student-request-details-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .student-request-detail-description {
+        padding: 14px;
+        font-size: 14px;
+    }
+
+    .student-request-details-container > .student-request-actions {
+        justify-content: stretch;
+    }
+
+        .student-request-details-container > .student-request-actions > .student-request-primary {
+            width: 100%;
+            box-sizing: border-box;
+            justify-content: center;
+        }
+
+    .student-request-empty {
+        padding: 36px 16px;
+    }
+}
+
+
+/* =========================================================
+   19. Reduced motion accessibility
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .student-request-table tbody tr,
+    .student-request-page-button {
+        transition: none;
+    }
+}
+
+
+/* My Requests only: compact, fluid spacing without hiding content. */
+.student-request-history-page {
+    --history-gap: clamp(.4rem, 1dvh, .85rem);
+    --history-pad: clamp(.5rem, 1.2dvh, 1rem);
+    min-height: 100dvh;
+    line-height: 1.35;
+}
+.student-request-history-page .student-request-header {
+    padding: clamp(.5rem, 1dvh, .85rem) clamp(1rem, 2vw, 2rem);
+    min-height: 3rem;
+    box-sizing: border-box;
+    gap: .65rem;
+    font-size: 1.125rem;
+}
+.student-request-history-page .student-request-header svg {
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+}
+.student-request-history-page .student-request-list-container {
+    padding: var(--history-pad) clamp(.75rem, 2vw, 1.75rem);
+}
+.student-request-history-page .student-request-back {
+    margin-top: calc(var(--history-gap) + 1rem);
+    margin-bottom: 0;
+}
+.student-request-history-page .student-request-list-heading {
+    margin-bottom: var(--history-gap);
+    gap: var(--history-gap);
+}
+.student-request-history-page .student-request-heading h1 {
+    font-size: clamp(1.5rem, 2vw, 1.875rem);
+    margin-bottom: .25rem;
+}
+.student-request-history-page .student-request-heading p {
+    line-height: 1.35;
+}
+.student-request-history-page .student-request-card {
+    padding: var(--history-pad);
+    min-width: 0;
+}
+.student-request-history-page .student-request-list-title {
+    margin-bottom: var(--history-gap);
+    gap: .5rem;
+}
+.student-request-history-page .student-request-primary {
+    padding: .55rem .85rem;
+    min-height: 2.5rem;
+}
+.student-request-history-page .student-request-table {
+    min-width: 0;
+    table-layout: auto;
+}
+.student-request-history-page .student-request-table th,
+.student-request-history-page .student-request-table td {
+    padding: clamp(.5rem, 1.15dvh, .9rem) clamp(.5rem, .9vw, 1rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.student-request-history-page .student-request-table-reference,
+.student-request-history-page .student-request-table-subject {
+    min-width: 0;
+    max-width: none;
+    line-height: 1.35;
+}
+.student-request-history-page .student-request-table-category {
+    margin-bottom: .15rem;
+    overflow-wrap: anywhere;
+}
+.student-request-history-page .student-request-status {
+    padding: .25rem .55rem;
+    white-space: normal;
+}
+.student-request-history-page .student-request-pagination {
+    margin-top: var(--history-gap);
+    gap: var(--history-gap);
+}
+.student-request-history-page .student-request-page-button {
+    width: auto;
+    min-height: 2.5rem;
+    height: auto;
+    padding: .45rem .8rem;
+    gap: .35rem;
+    font: 600 .875rem/1.35 Calibri, Carlito, "Segoe UI", sans-serif;
+}
+/* On narrow screens keep the semantic table readable via local horizontal
+   scrolling; the page itself retains natural vertical document flow. */
+@media (max-width: 48rem) {
+    .student-request-history-page .student-request-table {
+        min-width: 44rem;
+    }
+    .student-request-history-page .student-request-list-heading .student-request-primary {
+        white-space: normal;
+    }
+}
+
+/* Five-record history: readable typography and labelled navigation. */
+.student-request-history-page .student-request-table-reference {
+    font-size: .8125rem;
+}
+.student-request-history-page .student-request-table-subject {
+    font-size: .875rem;
+}
+.student-request-history-page .student-request-table-category {
+    margin-bottom: .25rem;
+}
+.student-request-history-page .student-request-pagination-controls {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .5rem;
+}
+.student-request-history-page .student-request-page-button:not(:disabled) {
+    background: var(--sr-primary);
+    color: white;
+    border-color: var(--sr-primary);
+}
+.student-request-history-page .student-request-page-button:hover:not(:disabled) {
+    background: var(--sr-primary-hover);
+}
+
+/* Increase readability on My Requests without affecting the other request pages. */
+.student-request-history-page .student-request-heading p,
+.student-request-history-page .student-request-back,
+.student-request-history-page .student-request-primary,
+.student-request-history-page .student-request-table,
+.student-request-history-page .student-request-table-reference,
+.student-request-history-page .student-request-table-subject,
+.student-request-history-page .student-request-view-link {
+    font-size: 1rem;
+}
+
+.student-request-history-page .student-request-table th,
+.student-request-history-page .student-request-list-title > span,
+.student-request-history-page .student-request-status,
+.student-request-history-page .student-request-pagination,
+.student-request-history-page .student-request-page-number,
+.student-request-history-page .student-request-page-button {
+    font-size: .9375rem;
+}
+
+.student-request-history-page .student-request-list-title h2 {
+    font-size: 1.375rem;
+}

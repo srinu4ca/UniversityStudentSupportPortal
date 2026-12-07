@@ -243,3 +243,73 @@
         gap: 10px;
     }
 }
+
+/* Login-only redesign: other routes retain their existing styles. */
+.login-layout { grid-template-columns: 49% 51%; min-height: 100vh; min-height: 100dvh; }
+.login-layout .login-left { padding: clamp(24px,4.3vw,68px); }
+.login-layout .login-container { max-width: 630px; }
+.login-layout .login-heading h1 { font-size: clamp(36px,3.8vw,58px); margin: 0 0 8px; line-height: 1.1; color: #182331; }
+.login-layout .login-heading p { font-size: clamp(16px,1.55vw,24px); margin: 0 0 clamp(24px,4vh,48px); }
+.login-layout .login-form { gap: 0; }
+.login-layout .login-form label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.login-layout .input-wrapper { height: clamp(50px,7vh,72px); border: 1.5px solid #c8d1dd; border-radius: 6px; padding: 0 18px; gap: 16px; margin-bottom: clamp(20px,3.6vh,38px); font-size: clamp(16px,1.4vw,22px); }
+.login-layout .input-wrapper > svg { width: 25px; height: 25px; flex-shrink: 0; }
+.login-layout .input-wrapper input { color: #182331; }
+.login-layout .input-wrapper input::placeholder { color: #64748b; opacity: 1; }
+.login-layout .password-toggle { padding: 8px; }
+.login-layout .forgot-link { text-align: left; margin: 0 0 clamp(20px,3vh,32px); }
+.login-layout .forgot-link a { font-weight: 500; }
+.login-layout .login-button { display: flex; align-items: center; justify-content: center; gap: 18px; border-radius: 6px; min-height: 52px; font-size: clamp(18px,1.6vw,25px); padding: 14px; }
+.login-layout .login-button:disabled { opacity: .65; cursor: wait; }
+.login-layout .form-message { margin: 0 0 14px; }
+.login-divider { display: flex; align-items: center; gap: 16px; color: #64748b; margin: clamp(26px,5vh,52px) 0 20px; }
+.login-divider::before, .login-divider::after { content: ""; height: 1px; background: #c8d1dd; flex: 1; }
+.login-layout .signup-text { margin: 0; color: #182331; font-size: clamp(15px,1.35vw,20px); }
+.login-layout .signup-text a { margin-left: 8px; }
+.login-layout a:focus-visible, .login-layout button:focus-visible { outline: 3px solid #a64d65; outline-offset: 3px; }
+.login-layout .login-right { background: linear-gradient(145deg,#800020,#600018); text-align: left; padding: clamp(28px,4.8vw,76px); }
+.login-layout .welcome-content { width: 100%; max-width: 700px; }
+.login-layout .welcome-content h2 { font-size: clamp(32px,4.1vw,65px); line-height: 1.08; margin: 0 0 24px; }
+.login-layout .welcome-content h2 span { display: block; font-size: .72em; font-weight: 400; margin-bottom: 10px; }
+.login-layout .welcome-content > p { font-size: clamp(16px,1.65vw,26px); color: white; line-height: 1.5; margin: 0 0 16px; }
+.login-students { display: block; width: 112%; max-width: none; height: auto; max-height: 48vh; object-fit: contain; margin: 0 -6%; }
+@media (max-width: 800px) { .login-layout { grid-template-columns: 1fr; } .login-layout .login-left { min-height: 100dvh; } .login-layout .login-right { padding: 40px 28px; } .login-students { width: 100%; margin: 0; } }
+
+
+/* Responsive login correction: scale with both viewport axes, without clipping. */
+@media (min-width: 801px) {
+    .login-layout { grid-template-columns: minmax(0,49fr) minmax(0,51fr); }
+    .login-layout .login-left,
+    .login-layout .login-right { min-width: 0; padding-block: clamp(16px,3vh,36px); padding-inline: clamp(24px,4.3vw,68px); }
+    .login-layout .login-heading h1 { font-size: clamp(32px,min(3.8vw,6.5vh),58px); }
+    .login-layout .login-heading p { margin-bottom: clamp(16px,3vh,36px); }
+    .login-layout .input-wrapper { height: clamp(44px,6.5vh,64px); margin-bottom: clamp(12px,2.5vh,28px); }
+    .login-layout .forgot-link { margin-bottom: clamp(12px,2.5vh,28px); }
+    .login-layout .login-button { min-height: 44px; padding: clamp(9px,1.5vh,14px); }
+    .login-layout .login-divider { margin: clamp(16px,3.5vh,40px) 0 clamp(12px,2vh,20px); }
+    .login-layout .welcome-content h2 { font-size: clamp(28px,min(4.1vw,7.2vh),65px); margin-bottom: clamp(12px,2.5vh,24px); }
+    .login-layout .welcome-content h2 span { margin-bottom: clamp(4px,1vh,10px); }
+    .login-layout .welcome-content > p { font-size: clamp(16px,min(1.65vw,3vh),26px); line-height: 1.4; margin-bottom: clamp(8px,1.5vh,16px); }
+    .login-layout .login-students { width: 100%; max-width: 100%; height: auto; max-height: 40vh; max-height: 40dvh; margin: 0 auto; object-fit: contain; }
+}
+
+/* Fit the welcome title to the actual panel width. */
+.login-layout .welcome-content { container-type: inline-size; min-width: 0; }
+.login-layout .welcome-content h2 {
+    font-size: min(3vw, 5.5vh, 44px);
+    font-size: min(6.5cqi, 5.5vh, 44px);
+    white-space: nowrap;
+}
+.login-layout .welcome-content h2 span {
+    font-size: .82em;
+    white-space: normal;
+}
+@media (max-width: 800px) {
+    .login-layout .welcome-content h2 {
+        font-size: min(5.5vw, 44px);
+        font-size: min(6.5cqi, 44px);
+    }
+}
+@media (max-width: 380px) {
+    .login-layout .welcome-content h2 { white-space: normal; font-size: 20px; }
+}

@@ -1,0 +1,87 @@
+.ad-shell{--burgundy:#800020;display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh;background:#f5f6f8;color:#333;font:14px Calibri, Carlito, "Segoe UI", sans-serif;text-align:left}.ad-shell *{box-sizing:border-box}.ad-shell aside{background:var(--burgundy);color:white;padding:20px 12px;display:flex;flex-direction:column;gap:7px}.ad-shell aside h2{font-size:16px;display:flex;gap:8px;align-items:center;margin:0 0 20px}.ad-shell aside small{opacity:.8;padding:8px}.ad-shell aside button{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;color:white;border:0;padding:12px;border-radius:5px}.ad-shell aside button[aria-current],.ad-shell aside button:hover{background:#a64d65}.ad-shell aside footer{margin-top:auto;padding:18px 8px;border-top:1px solid #bd8292}.ad-shell main{min-width:0;padding:16px 20px;display:flex;flex-direction:column;gap:12px}.ad-shell header{display:flex;align-items:center;justify-content:space-between;color:var(--burgundy)}.ad-shell h1{font-size:22px;margin:0}.ad-shell h2{font-size:21px;margin:0 0 8px}.ad-shell h3{font-size:15px;margin:0 0 8px;color:var(--burgundy)}.ad-shell section{background:white;border:1px solid #e1e3e8;border-radius:8px;padding:12px;min-width:0}.ad-shell .ad-banner{background:#f5e7eb;display:flex;justify-content:space-between;align-items:center;color:var(--burgundy);padding:16px}.ad-shell p{margin:8px 0}.ad-shell button{cursor:pointer;background:var(--burgundy);color:white;border:0;border-radius:5px;padding:8px 12px;font:inherit}.ad-shell button:disabled{opacity:.5;cursor:not-allowed}.ad-shell button:focus-visible,.ad-shell input:focus-visible,.ad-shell select:focus-visible{outline:2px solid #a64d65;outline-offset:2px}.ad-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.ad-stats strong{display:block;color:var(--burgundy);font-size:28px;margin-top:8px}.ad-middle{display:grid;grid-template-columns:2fr 1fr;gap:12px}.ad-middle section:last-child button{display:block;width:100%;margin:4px 0;padding:5px;background:#f5e7eb;color:var(--burgundy);text-align:left}.ad-bar{display:grid;grid-template-columns:115px 1fr 28px;align-items:center;gap:8px;margin:8px 0}.ad-bar progress{width:100%;accent-color:var(--burgundy)}.ad-table{overflow-x:auto}.ad-table table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}.ad-table th{background:#f5e7eb;color:var(--burgundy)}.ad-table td,.ad-table th{padding:8px 6px;border-bottom:1px solid #e5e5e5;overflow-wrap:anywhere}.ad-table td:first-child{min-width:100px}.ad-table button{font-size:12px;padding:6px}.ad-shell h3>button{float:right;padding:3px 8px;font-size:12px}.ad-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ad-form label{display:flex;flex-direction:column;gap:5px;text-transform:capitalize}.ad-shell input,.ad-shell select{font:inherit;padding:8px;border:1px solid #bbb;border-radius:4px;min-width:0;max-width:100%;background:white;color:#333}.ad-filters,.ad-pages{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.ad-pages{justify-content:flex-end}.ad-description{white-space:pre-wrap;overflow-wrap:anywhere}.ad-error{color:#a00020}.ad-wait{padding:30px}@media(max-width:850px){.ad-shell{grid-template-columns:1fr}.ad-shell aside{flex-direction:row;flex-wrap:wrap}.ad-shell aside h2{width:100%;margin:0}.ad-shell aside footer{display:none}.ad-stats{grid-template-columns:repeat(2,1fr)}.ad-middle,.ad-form{grid-template-columns:1fr}}@media(max-width:480px){.ad-shell main{padding:10px}.ad-banner svg{display:none}.ad-stats{grid-template-columns:1fr 1fr}}
+
+.ad-active,.ad-inactive{display:inline-block;padding:6px 10px;border-radius:5px;font-weight:600}.ad-active{background:#dcfce7;color:#166534}.ad-inactive{background:#fee2e2;color:#991b1b}.ad-status-options{display:flex;gap:12px;border:1px solid #ddd;border-radius:6px}.ad-status-options label{flex:1;flex-direction:row;align-items:center;cursor:pointer;padding:12px}.ad-shell .ad-success{background:#ecfdf3;color:#166534;padding:12px;border-radius:6px}.ad-shell .ad-error{background:#fef2f2;color:#991b1b;padding:12px;border-radius:6px}.ad-status-options input{accent-color:#800020}
+
+/* Admin typography and spacing apply to every admin section. */
+.ad-shell {
+    --ad-gap: clamp(.9rem, 1.1vw, 1.25rem);
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+    font-size: 1rem;
+    line-height: 1.4;
+}
+
+.ad-shell aside {
+    padding: 1.25rem 1rem;
+    gap: .4rem;
+}
+
+.ad-shell aside h2 {
+    font-size: 1.05rem;
+    white-space: nowrap;
+    margin-bottom: 1rem;
+}
+
+.ad-shell aside svg { flex-shrink: 0; }
+.ad-shell aside small { font-size: .875rem; }
+.ad-shell aside footer { padding-block: 1rem; }
+
+.ad-shell main {
+    padding: var(--ad-gap);
+    gap: var(--ad-gap);
+}
+
+.ad-shell h1 { font-size: 1.75rem; }
+.ad-shell h2 { font-size: 1.45rem; }
+.ad-shell h3 { font-size: 1.2rem; }
+
+.ad-shell section {
+    padding: clamp(.85rem, 1.1vw, 1.25rem);
+    border-radius: .75rem;
+    box-shadow: 0 2px 7px #65001c0c;
+}
+
+.ad-shell .ad-banner {
+    gap: 1rem;
+    background:
+        radial-gradient(circle at 95% 0%, #ffffff55 0 6rem, transparent 6.1rem),
+        radial-gradient(circle at 88% 145%, #ab395927 0 9rem, transparent 9.1rem),
+        linear-gradient(105deg, #fff2f5, #ecc1ce);
+    border-color: #efd6de;
+}
+
+.ad-banner svg { flex-shrink: 0; }
+.ad-stats, .ad-middle { gap: var(--ad-gap); }
+
+.ad-shell .ad-request-stats section { font-weight: 600; }
+.ad-shell .ad-request-stats section:nth-child(1) { background-color: #fcebed; }
+.ad-shell .ad-request-stats section:nth-child(2) { background-color: #f1eafb; }
+.ad-shell .ad-request-stats section:nth-child(3) { background-color: #e8f0fc; }
+.ad-shell .ad-request-stats .ad-stat-closed { background-color: #aaf0c9; }
+
+.ad-bar {
+    grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) minmax(2rem, auto);
+    gap: .65rem;
+    margin-block: .65rem;
+}
+
+.ad-middle section:last-child button {
+    margin-block: .45rem;
+    padding: .45rem .7rem;
+}
+
+.ad-table table { font-size: .9375rem; }
+.ad-table td, .ad-table th { padding: .55rem .65rem; }
+.ad-table button, .ad-shell h3 > button { font-size: .9375rem; }
+.ad-wait { font: 1rem Calibri, Carlito, "Segoe UI", sans-serif; }
+
+@media (max-width: 850px) {
+    .ad-shell { grid-template-columns: minmax(0, 1fr); }
+    .ad-shell aside h2 { margin-bottom: .5rem; }
+}
+
+@media (max-width: 480px) {
+    .ad-shell aside { padding-inline: .75rem; }
+    .ad-shell aside h2 { font-size: clamp(.875rem, 5vw, 1.05rem); }
+    .ad-shell main { padding: .65rem; }
+    .ad-bar { grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) auto; }
+}

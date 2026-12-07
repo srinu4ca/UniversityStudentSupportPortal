@@ -24,6 +24,8 @@ class User(db.Model):
         nullable=False
     )
 
+    auth_version = db.Column(db.Integer, nullable=False, default=0, server_default=db.text("0"))
+
     role = db.Column(
         db.String(20),
         nullable=False,
@@ -122,7 +124,12 @@ class StaffProfile(db.Model):
     first_name = db.Column(db.String(100), nullable=False)
     last_name = db.Column(db.String(100), nullable=False)
 
-    department = db.Column(db.String(150), nullable=True)
+    department_id = db.Column(db.Integer, db.ForeignKey("support_categories.id", name="fk_staff_department"), nullable=False, index=True)
+    department_category = db.relationship("SupportCategory")
+
+    @property
+    def department(self):
+        return self.department_category.name if self.department_category else None
 
     user = db.relationship(
         "User",
@@ -164,6 +171,20 @@ class EmailOTP(db.Model):
         default=0
     )
 
+    # Number of replacement login OTPs issued for this challenge.
+    resend_count = db.Column(
+        db.Integer,
+        nullable=False,
+        default=0,
+        server_default=db.text("0")
+    )
+
+    # Most recent OTP issuance time used for resend cooldown.
+    last_sent_at = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
     created_at = db.Column(
         db.DateTime,
         nullable=False,
@@ -188,9 +209,15 @@ class EmailOTP(db.Model):
             "attempts >= 0 AND attempts <= 5",
             name="ck_email_otps_attempts"
         ),
+
         db.CheckConstraint(
-            "purpose IN ('registration', 'login')",
+            "purpose IN ('registration', 'login', 'password_reset')",
             name="ck_email_otps_purpose"
+        ),
+
+        db.CheckConstraint(
+            "resend_count >= 0 AND resend_count <= 3",
+            name="ck_email_otps_resend_count"
         ),
     )
 

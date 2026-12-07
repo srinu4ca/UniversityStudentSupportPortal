@@ -155,3 +155,57 @@
         padding: 32px 22px;
     }
 }
+
+/* Secure login OTP resend enhancements */
+
+.otp-resend-section {
+    text-align: center;
+}
+
+.otp-resend:not(:disabled):hover {
+    color: #600018;
+    text-decoration: underline;
+}
+
+.otp-resend:disabled {
+    color: #667085;
+    cursor: not-allowed;
+    text-decoration: none;
+    opacity: 0.85;
+}
+
+.otp-resend:focus-visible,
+.otp-verify:focus-visible,
+.otp-back:focus-visible {
+    outline: 2px solid #800020;
+    outline-offset: 4px;
+}
+
+.otp-resend-remaining {
+    color: #667085;
+    font-size: 12px;
+    margin: 6px 0 0;
+}
+
+.otp-attempts {
+    color: #667085;
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+.otp-verify:disabled,
+.otp-verify:disabled:hover {
+    background: #800020;
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.otp-input:disabled {
+    background-color: #f8f9fc;
+    cursor: not-allowed;
+}
+
+.otp-back[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

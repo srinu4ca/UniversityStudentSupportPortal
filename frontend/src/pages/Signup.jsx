@@ -1,3 +1,4 @@
+import { secureFetch } from "../services/secureApi.js";
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -106,6 +107,12 @@ function Signup() {
     async function handleSubmit(event) {
         event.preventDefault();
 
+        if (isSubmitting) {
+            return;
+        }
+
+        setServerError("");
+
         // Step 1: Validate the registration form
         const validationErrors = validateForm();
         setErrors(validationErrors);
@@ -115,12 +122,11 @@ function Signup() {
         }
 
         // Step 2: Start registration
-        setServerError("");
         setIsSubmitting(true);
 
         try {
             // Step 3: Send student details to Flask
-            const response = await fetch(
+            const response = await secureFetch(
                 "http://127.0.0.1:5000/api/auth/register",
                 {
                     method: "POST",
@@ -138,13 +144,28 @@ function Signup() {
                 }
             );
 
-            const result = await response.json();
+            const result = await response.json().catch(() => null);
 
             // Step 4: Handle registration errors
+            if (response.status === 429) {
+                setServerError(
+                    result?.message ||
+                    "Too many registration requests. Please wait before trying again."
+                );
+                return;
+            }
+
             if (!response.ok) {
                 setServerError(
-                    result.message ||
+                    result?.message ||
                     "Registration failed. Please try again."
+                );
+                return;
+            }
+
+            if (!result || typeof result !== "object" || Array.isArray(result)) {
+                setServerError(
+                    "Unexpected server response. Please try again later."
                 );
                 return;
             }
@@ -221,7 +242,7 @@ function Signup() {
                 <div className="signup-container">
                     <div className="signup-brand">
                         <GraduationCap size={32} />
-                        <span>University Student Support Portal</span>
+                        <span>University Student Support</span>
                     </div>
 
                     <Link to="/" className="signup-back">
