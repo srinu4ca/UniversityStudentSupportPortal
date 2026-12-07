@@ -9,6 +9,7 @@ staff assignments and confidential internal case notes.
 from uuid import uuid4
 
 from extensions import db
+from services.encryption import encrypt_text, decrypt_text
 from .user import utc_now
 
 
@@ -114,10 +115,17 @@ class SupportRequest(db.Model):
         nullable=False
     )
 
-    description = db.Column(
-        db.UnicodeText,
-        nullable=False
-    )
+    _description_ciphertext = db.deferred(db.Column(
+        "description", db.UnicodeText, nullable=False
+    ))
+
+    @property
+    def description(self):
+        return decrypt_text(self._description_ciphertext, "support_requests.description")
+
+    @description.setter
+    def description(self, value):
+        self._description_ciphertext = encrypt_text(value, "support_requests.description")
 
     status = db.Column(
         db.String(30),
@@ -244,10 +252,17 @@ class CaseNote(db.Model):
         index=True
     )
 
-    note = db.Column(
-        db.UnicodeText,
-        nullable=False
-    )
+    _note_ciphertext = db.deferred(db.Column(
+        "note", db.UnicodeText, nullable=False
+    ))
+
+    @property
+    def note(self):
+        return decrypt_text(self._note_ciphertext, "case_notes.note")
+
+    @note.setter
+    def note(self, value):
+        self._note_ciphertext = encrypt_text(value, "case_notes.note")
 
     created_at = db.Column(
         db.DateTime,

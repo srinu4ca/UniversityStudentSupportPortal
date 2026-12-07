@@ -1,3 +1,4 @@
+import { secureFetch } from "./services/secureApi.js";
 import AdminDashboard from "./components/AdminDashboard";
 import StaffDashboard from "./components/StaffDashboard";
 
@@ -55,7 +56,7 @@ function LoginPage() {
         setIsLoggingIn(true);
 
         try {
-            const response = await fetch(
+            const response = await secureFetch(
                 "http://localhost:5000/api/auth/login",
                 {
                     method: "POST",

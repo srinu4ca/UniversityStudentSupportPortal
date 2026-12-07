@@ -232,10 +232,16 @@ def install_connection_guard(engine):
 def create_sqlserver_test_app():
     """Create a Flask application using only the test database."""
 
+    # Legacy route/business-logic fixture: intentionally does not install
+    # browser middleware. test_security_hardening.py exercises that layer.
+    # Full integrated middleware + SQL Server tests remain required.
     test_app = Flask(__name__)
 
     test_app.config.update(
         TESTING=True,
+        DATA_ENCRYPTION_KEY_BYTES=os.urandom(32),
+        ENCRYPTION_DATABASE_NAME=ALLOWED_TEST_DATABASE,
+        ENCRYPTION_DATABASE_SERVER=os.getenv("TEST_DB_SERVER", "").strip(),
         SECRET_KEY="synthetic-test-only-session-secret",
         SQLALCHEMY_DATABASE_URI=get_test_database_url(),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,

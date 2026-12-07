@@ -20,3 +20,4 @@ ordered-set==4.1.0
 Deprecated==3.0.1
 packaging==26.3
 wrapt==2.5.2
+cryptography==46.0.4
