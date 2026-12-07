@@ -1,0 +1,112 @@
+SETUP AND DEPLOYMENT GUIDE
+--------------------------
+
+PREREQUISITES
+-------------
+
+Use Windows, a Node.js version supported by the frontend dependencies, Python, SQL Server 2022 with an installed Microsoft ODBC driver, and a configured SMTP mailbox for real email OTP delivery. The final backend test run used Python 3.14.7 and pytest 9.2.0. SQL Server connections use Windows Authentication, so the Windows user running Flask needs database access.
+
+CONFIGURE THE BACKEND
+---------------------
+
+From the project root, open PowerShell:
+
+    Set-Location .\backend
+    python -m venv .venv
+    $portalPython = '.\.venv\Scripts\python.exe'
+    & $portalPython -m pip install -r requirements.txt
+
+If the checkout already has a virtual environment, use its interpreter and install the dependencies there.
+
+Create a private local .env for Flask. Supply the following settings with values for your own machine and mailbox.
+
+DB_SERVER, DB_NAME, DB_DRIVER
+  SQL Server instance, application database name, and installed ODBC driver name. The
+  local application database is UniversityStudentSupportPortal. Match the driver name
+  shown in Windows ODBC Data Sources.
+DB_TRUST_SERVER_CERTIFICATE
+  Use no with a trusted server certificate. Any local-only exception belongs in your
+  private development configuration.
+FLASK_SECRET_KEY, OTP_SECRET_KEY
+  Two separate random secrets. Keep the same values between restarts of the same
+  environment.
+DATA_ENCRYPTION_KEY
+  A Base64-encoded key representing 32 random bytes. Keep the original key for an
+  existing database with encrypted case fields.
+SMTP_HOST, SMTP_PORT, SMTP_EMAIL, SMTP_APP_PASSWORD
+  Your SMTP host, port, sender mailbox and app password. The mail service uses STARTTLS.
+STUDENT_FRONTEND_ORIGIN
+  Exact frontend origin, typically http://localhost:5173 for Vite. Include the scheme
+  and port, with no trailing slash.
+PORTAL_ENV
+  development for the local setup.
+
+Keep the environment file, keys and mailbox credentials outside Git and the submission ZIP. Use separate secrets for separate environments.
+
+PREPARE SQL SERVER
+------------------
+
+Create or provision the intended application database in SQL Server. An existing deployment should have a verified backup before an upgrade. Confirm the database name and SQL Server instance in SSMS and in your private configuration, and keep the Flask server stopped during the schema update.
+
+    & $portalPython -m flask --app app db current
+
+For a database already at 30ad001a2026, apply the password-recovery schema and verify the revision:
+
+    & $portalPython -m flask --app app db upgrade 31ad001a2026
+    & $portalPython -m flask --app app db current
+
+A fresh database or an earlier revision also crosses the confidential-field encryption migration. That migration checks the server and database identity and requires explicit operator permission. After confirming the intended target, taking a backup where applicable and setting the encryption key, run the upgrade with the permission set only for that operation:
+
+    $env:ALLOW_DATA_ENCRYPTION_MIGRATION = '1'
+    try {
+        & $portalPython -m flask --app app db upgrade 31ad001a2026
+        if ($LASTEXITCODE -ne 0) { throw 'Database migration failed. Review the terminal output.' }
+    } finally {
+        Remove-Item Env:ALLOW_DATA_ENCRYPTION_MIGRATION -ErrorAction SilentlyContinue
+    }
+    & $portalPython -m flask --app app db current
+
+The expected revision is 31ad001a2026 (head). Resolve unexpected revision or connection messages before starting Flask.
+
+For an initial application setup, seed the support categories and review the administrator provisioning options:
+
+    & $portalPython -m scripts.seed_support_categories
+    & $portalPython -m scripts.provision_admin --help
+
+Use the provisioning script with a controlled mailbox and the confirmed local SQL Server instance. It prompts privately for the administrator password. Students self-register, and administrators create staff accounts through the portal.
+
+RUN LOCALLY
+-----------
+
+In the backend PowerShell window:
+
+    & $portalPython -m flask --app app run
+
+In a second terminal, from the project root:
+
+    Set-Location .\frontend
+    npm.cmd ci
+    npm.cmd run dev
+
+Open the URL printed by Vite. The default API is http://localhost:5000/api. If the API is hosted elsewhere, set VITE_API_BASE_URL to the correct API base before starting or building the frontend.
+
+VERIFY THE BUILD
+----------------
+
+From frontend, use npm.cmd run build and npm.cmd run lint. For backend testing, use the isolated UniversityStudentSupportPortal_Test database with the application schema and no application data. From backend:
+
+    & $portalPython -m pip install -r requirements-dev.txt
+    $env:RUN_SQLSERVER_TESTS = '1'
+    $env:TEST_DB_SERVER = '<your SQL Server instance>'
+    $env:TEST_DB_NAME = 'UniversityStudentSupportPortal_Test'
+    $revision = git rev-parse --short HEAD
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    New-Item -ItemType Directory -Force .\tests\reports | Out-Null
+    & $portalPython -m pytest -ra "--junitxml=tests/reports/final-regression-$revision-$stamp.xml"
+
+The suite clears its synthetic records in the dedicated test database. Keep normal application data in the operational database. If the test ODBC driver is not inherited from the local configuration, set TEST_DB_DRIVER to the installed driver name.
+
+PRODUCTION READINESS
+--------------------
+
+The documented verification is for the local assessment build. A production release needs HTTPS, a production WSGI server, the approved frontend origin, SQL Server certificate validation, a shared rate-limit store compatible with the deployment, protected secrets and backed-up encryption keys. Set PORTAL_ENV=production for that deployment. Verify backup restoration, real mail delivery, audit-log access and the handling of sensitive user data before exposing the portal to real users.
