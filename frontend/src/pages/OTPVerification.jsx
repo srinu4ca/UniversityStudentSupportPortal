@@ -288,7 +288,7 @@ export default function OTPVerification() {
                 </Link>
 
                 <p className="otp-footer">
-                    University Student Support Portal
+                    University Student Support
                 </p>
             </div>
         </main>

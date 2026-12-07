@@ -522,3 +522,147 @@
 .dashboard-service-details {
     gap: clamp(.2rem, .5dvh, .4rem);
 }
+
+
+/* Approved Student Dashboard refresh. Natural flow protects zoom and long content. */
+.student-dashboard {
+    font-family: Calibri, Carlito, "Segoe UI", sans-serif;
+    --dash-gap: clamp(.65rem, 1.45dvh, 1.15rem);
+    --dash-pad: clamp(.75rem, 1.7dvh, 1.35rem);
+    background: #f5f6f8;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+.student-dashboard button, .student-dashboard input,
+.student-dashboard select, .student-dashboard textarea { font-family: inherit; }
+.student-dashboard .dashboard-sidebar {
+    width: clamp(15.5rem, 17vw, 20rem);
+    padding: var(--dash-pad) .65rem;
+}
+.student-dashboard .dashboard-brand {
+    gap: .45rem; padding: .35rem .15rem var(--dash-pad);
+    font-size: clamp(.875rem, 1.04vw, 1.15rem);
+    letter-spacing: -.025em;
+}
+.student-dashboard .dashboard-brand svg { width: clamp(1.5rem, 2vw, 2.25rem); height: auto; }
+.student-dashboard .dashboard-brand span { white-space: nowrap; }
+.student-dashboard .dashboard-navigation { gap: clamp(.3rem, .8dvh, .6rem); }
+.student-dashboard .dashboard-nav-item { padding: clamp(.55rem, 1.25dvh, .85rem) .8rem; font-size: 1rem; }
+.student-dashboard .dashboard-topbar { min-height: clamp(3rem, 6.5dvh, 4rem); }
+.student-dashboard .dashboard-content { display: grid; gap: var(--dash-gap); padding: var(--dash-pad); }
+.student-dashboard .dashboard-welcome { padding: var(--dash-pad); }
+.student-dashboard .dashboard-welcome h1 { font-size: clamp(1.4rem, 2.05vw, 2rem); }
+.student-dashboard .dashboard-welcome h2 { font-size: clamp(1rem, 1.25vw, 1.25rem); }
+.student-dashboard .dashboard-welcome p { font-size: 1rem; margin-bottom: .65rem; }
+.student-dashboard .dashboard-primary-button { font-size: .95rem; padding: .55rem .85rem; }
+.student-dashboard .dashboard-section, .student-dashboard .dashboard-bottom-grid { margin-top: 0; }
+.student-dashboard .dashboard-section-heading { margin-bottom: .65rem; }
+.student-dashboard .dashboard-section h2, .student-dashboard .dashboard-panel h2 { font-size: clamp(1.2rem, 1.5vw, 1.5rem); }
+.student-dashboard .dashboard-services-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--dash-gap); }
+.student-dashboard .dashboard-service-card { padding: clamp(.65rem, 1.4dvh, 1rem); gap: clamp(.65rem, 1.1cqi, 1rem); }
+.student-dashboard .dashboard-service-icon { width: clamp(3.5rem, 12dvh, 6.5rem); max-width: 30%; }
+.student-dashboard .dashboard-service-details { font-size: clamp(.875rem, 1.05vw, 1rem); line-height: 1.35; gap: .35rem; }
+.student-dashboard .dashboard-service-details strong { font-size: clamp(1rem, 1.25vw, 1.2rem); }
+.student-dashboard .dashboard-bottom-grid { grid-template-columns: minmax(0, 3fr) minmax(12rem, 1fr); align-items: stretch; }
+.student-dashboard .dashboard-panel { padding: var(--dash-pad); }
+.student-dashboard .dashboard-requests-table { font-size: clamp(.8rem, .95vw, .95rem); }
+.student-dashboard .dashboard-requests-table th, .student-dashboard .dashboard-requests-table td { padding: clamp(.35rem, .85dvh, .65rem) .4rem; }
+.student-dashboard .dashboard-actions-grid { gap: .55rem; }
+.student-dashboard .dashboard-actions-grid button { min-height: clamp(2.4rem, 5.5dvh, 3.2rem); padding: .55rem .7rem; font-size: .95rem; }
+.student-dashboard .dashboard-table-scroll { overflow: visible; }
+@container (max-width: 60rem) {
+    .student-dashboard .dashboard-services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .student-dashboard .dashboard-bottom-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 32rem) {
+    .student-dashboard .dashboard-services-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 48rem) {
+    .student-dashboard .dashboard-sidebar { width: 100%; }
+    .student-dashboard .dashboard-brand span { white-space: normal; }
+}
+@media (min-width: 76rem) and (max-height: 48rem) {
+    .student-dashboard { --dash-gap: .6rem; --dash-pad: .65rem; }
+    .student-dashboard .dashboard-service-icon { width: clamp(3.5rem, 10dvh, 5rem); }
+    .student-dashboard .dashboard-welcome p { margin-bottom: .4rem; }
+    .student-dashboard .dashboard-requests-table th, .student-dashboard .dashboard-requests-table td { padding-block: .35rem; }
+}
+
+/* Centre the notification control, avatar and account name on the same line. */
+.student-dashboard .dashboard-account {
+    --account-icon-size: 2.25rem;
+    align-items: center;
+    gap: .6rem;
+}
+
+.student-dashboard .dashboard-icon-button,
+.student-dashboard .dashboard-avatar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 var(--account-icon-size);
+    width: var(--account-icon-size);
+    height: var(--account-icon-size);
+    padding: 0;
+    line-height: 1;
+}
+
+.student-dashboard .dashboard-icon-button {
+    border-radius: 50%;
+    color: #800020;
+}
+
+.student-dashboard .dashboard-icon-button:hover {
+    background: #fae9ee;
+}
+
+.student-dashboard .dashboard-icon-button:focus-visible {
+    outline: 2px solid #800020;
+    outline-offset: 2px;
+}
+
+/* Decorative layers keep the welcome banner at its existing height. */
+.student-dashboard .dashboard-content {
+    background: linear-gradient(180deg, #f8f0f2, #f5f6f8 60%);
+}
+
+.student-dashboard .dashboard-welcome {
+    background:
+        radial-gradient(circle at 94% 14%, #ffffff55 0 7rem, transparent 7.1rem),
+        radial-gradient(circle at 89% 135%, #ad456334 0 9rem, transparent 9.1rem),
+        linear-gradient(110deg, #fff4f6 14%, #f8dce4 64%, #e4a7b8);
+    border-color: #eccbd5;
+    box-shadow: 0 4px 12px #65001c12;
+}
+
+.student-dashboard .dashboard-welcome-art {
+    opacity: 1;
+}
+
+.student-dashboard .dashboard-welcome-art svg {
+    display: block;
+    width: clamp(4rem, 11cqi, 9rem);
+    max-height: 5rem;
+    filter: drop-shadow(0 5px 5px #65001c26);
+}
+
+.student-dashboard .dashboard-service-card {
+    border-color: var(--service-border, #e6e7ec);
+    background: linear-gradient(105deg, var(--service-wash, #fff), #fff 56%);
+    box-shadow: 0 3px 8px #65001c0d;
+}
+
+.student-dashboard .dashboard-service-card:hover {
+    border-color: #a14b65;
+    box-shadow: 0 4px 12px #65001c1c;
+}
+
+.dashboard-service-card--pink { --service-border: #eccbd5; --service-wash: #fff0f4; }
+.dashboard-service-card--yellow { --service-border: #efdfb8; --service-wash: #fff7e4; }
+.dashboard-service-card--purple { --service-border: #e4d5f4; --service-wash: #f7f0ff; }
+.dashboard-service-card--green { --service-border: #d5e6d2; --service-wash: #f0f8ee; }
+.dashboard-service-card--blue { --service-border: #d4e1f1; --service-wash: #eef5ff; }
+
+.student-dashboard .dashboard-bottom-grid .dashboard-panel {
+    border-color: #ecdae0;
+    box-shadow: 0 3px 8px #65001c0d;
+}

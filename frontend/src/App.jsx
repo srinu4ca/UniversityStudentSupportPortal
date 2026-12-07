@@ -20,11 +20,10 @@ import {
     EyeOff,
     Mail,
     LockKeyhole,
-    CircleHelp,
-    Laptop,
-    BookOpen,
+    ArrowRight,
 } from "lucide-react";
 import "./App.css";
+import loginStudents from "./assets/login-students.png";
 import SubmitSupportRequest from "./pages/SubmitSupportRequest";
 import MyRequests from "./pages/MyRequests";
 import RequestDetails from "./pages/RequestDetails";
@@ -129,24 +128,19 @@ function LoginPage() {
         <main className="login-layout">
             <section className="login-left">
                 <div className="login-container">
-                    <div className="brand">
-                        <GraduationCap size={34} />
-                        <span>University Student Support Portal</span>
-                    </div>
-
                     <div className="login-heading">
-                        <h1>Welcome Back</h1>
-                        <p>Sign in to access your university support portal.</p>
+                        <h1>Login</h1>
+                        <p>Access your student support services</p>
                     </div>
 
                     <form onSubmit={handleLogin} className="login-form">
-                        <label htmlFor="username">Username</label>
+                        <label htmlFor="username">Email Address</label>
                         <div className="input-wrapper">
                             <Mail size={19} />
                             <input
                                 id="username"
-                                type="text"
-                                placeholder="Enter your username or email"
+                                type="email"
+                                placeholder="Email Address"
                                 autoComplete="username"
                                 value={username}
                                 onChange={(event) => setUsername(event.target.value)}
@@ -160,7 +154,7 @@ function LoginPage() {
                             <input
                                 id="password"
                                 type={showPassword ? "text" : "password"}
-                                placeholder="Enter your password"
+                                placeholder="Password"
                                 autoComplete="current-password"
                                 value={password}
                                 onChange={(event) => setPassword(event.target.value)}
@@ -177,7 +171,7 @@ function LoginPage() {
                         </div>
 
                         <div className="forgot-link">
-                            <Link to="/forgot-password">Forgot Password?</Link>
+                            <Link to="/forgot-password">Forgot password?</Link>
                         </div>
 
                         {message && (
@@ -192,56 +186,32 @@ function LoginPage() {
                             disabled={isLoggingIn}
                         >
                             {isLoggingIn ? "Logging in..." : "Login"}
+                            <ArrowRight size={23} aria-hidden="true" />
                         </button>
                     </form>
 
+                    <div className="login-divider" aria-hidden="true"><span>OR</span></div>
                     <p className="signup-text">
                         Don't have an account? <Link to="/signup">Sign Up</Link>
                     </p>
 
-                    <p className="login-footer">
-                        © 2026 University Student Support Portal
-                    </p>
                 </div>
             </section>
 
             <section className="login-right">
                 <div className="welcome-content">
-                    <div className="welcome-icon">
-                        <CircleHelp size={48} strokeWidth={1.5} />
-                    </div>
-
-                    <h2>Welcome to the University Student Support Portal</h2>
-
-                    <p>
-                        Your dedicated space for academic, financial, wellbeing,
-                        disability, accommodation and general support.
-                    </p>
-
-                    <div className="student-art" aria-hidden="true">
-                        <div className="art-student">
-                            <BookOpen size={75} strokeWidth={1.4} />
-                            <Laptop size={135} strokeWidth={1.4} />
-                        </div>
-                        <CircleHelp size={75} strokeWidth={1.3} />
-                        <div className="art-student">
-                            <GraduationCap size={75} strokeWidth={1.4} />
-                            <Laptop size={135} strokeWidth={1.4} />
-                        </div>
-                    </div>
-
-                    <p className="welcome-tagline">
-                        We're here to support your university journey.
-                    </p>
+                    <h2><span>Welcome to the</span>University Student Support</h2>
+                    <p>Get the support you need, when you need it.<br />Your journey matters to us.</p>
+                    <img className="login-students" src={loginStudents} alt="" />
                 </div>
             </section>
         </main>
     );
 }
 
-function PlaceholderPage({ title }) {
+function PlaceholderPage({ title, typographyClass = "" }) {
     return (
-        <main className="placeholder-page">
+        <main className={typographyClass ? `placeholder-page ${typographyClass}` : "placeholder-page"}>
             <div className="placeholder-card">
                 <GraduationCap size={42} color="#800020" />
                 <h1>{title}</h1>
@@ -292,7 +262,7 @@ function App() {
                     element={<RequestDetails />}
                 />
 
-                <Route path="*" element={<PlaceholderPage title="Page Not Found" />} />
+                <Route path="*" element={<PlaceholderPage title="Page Not Found" typographyClass="not-found-typography" />} />
                 <Route
                     path="/login-otp"
                     element={<LoginOTPVerification />}

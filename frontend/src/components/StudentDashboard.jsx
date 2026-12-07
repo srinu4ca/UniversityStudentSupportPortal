@@ -5,7 +5,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
     GraduationCap, House, Handshake, ClipboardList,
     Bell, CircleUserRound, LogOut, ChevronRight,
-    Mail, PlusCircle, UserRoundPen,
+    PlusCircle, UserRoundPen,
     MessageCircleQuestion, ArrowRight
 } from "lucide-react";
 import {
@@ -24,6 +24,8 @@ import "./StudentDashboard.css";
 import StudentNotifications from "./StudentNotifications";
 import { getNotificationSummary } from "../services/studentApi";
 import StudentProfileEditor from "./StudentProfileEditor";
+
+const requestStatusLabel = (status) => status === "New" ? "Open" : status;
 
 
 /**
@@ -522,7 +524,7 @@ export default function StudentDashboard() {
             <aside className="dashboard-sidebar">
                 <div className="dashboard-brand">
                     <GraduationCap size={38} />
-                    <span>University<br />Student Support<br />Portal</span>
+                    <span>University Student Support</span>
                 </div>
 
                 <nav className="dashboard-navigation" aria-label="Student navigation">
@@ -580,8 +582,7 @@ export default function StudentDashboard() {
                 {isNotifications ? <StudentNotifications onUnread={setUnread} /> : isProfile ? <StudentProfileEditor profile={studentProfile} onSaved={setStudentProfile} /> : <div className="dashboard-content">
                     <section className="dashboard-welcome">
                         <div className="dashboard-welcome-copy">
-                            <h1>Welcome back, {displayName}!</h1>
-                            <h2>How can we support you today?</h2>
+                            <h1>Welcome, {displayName}!</h1>
                             <p>
                                 Access university support services, submit a request,
                                 and track your existing requests all in one place.
@@ -597,7 +598,15 @@ export default function StudentDashboard() {
                         </div>
 
                         <div className="dashboard-welcome-art" aria-hidden="true">
-                            <GraduationCap size={100} strokeWidth={1.1} />
+                            <svg viewBox="0 0 144 84" focusable="false">
+                                <path d="M37 37h70v24c-11 14-59 14-70 0Z" fill="#68001c" />
+                                <path d="M37 37h70v13L72 65 37 50Z" fill="#510016" />
+                                <path d="m5 33 67 27 67-27v-5L72 2 5 28Z" fill="#68001c" />
+                                <path d="M5 28 72 2l67 26-67 27Z" fill="#940d36" />
+                                <path d="M72 27c15 2 32 6 48 12v21" fill="none" stroke="#f5be54" strokeWidth="3" strokeLinecap="round" />
+                                <circle cx="72" cy="27" r="3" fill="#f5be54" />
+                                <path d="M120 57q-5 0-5 7l-2 13q7 4 14 0l-2-13q0-7-5-7Z" fill="#f5be54" />
+                            </svg>
                         </div>
                     </section>
 
@@ -674,11 +683,6 @@ export default function StudentDashboard() {
                                             ) ||
                                             DEFAULT_SERVICE_PRESENTATION;
 
-
-                                        const contactEmail =
-                                            service.contact_email?.trim() ||
-                                            "Contact email not configured";
-
                                         const description =
                                             service.description?.trim() ||
                                             "Service description not available.";
@@ -688,7 +692,7 @@ export default function StudentDashboard() {
                                             <button
                                                 type="button"
                                                 key={service.id}
-                                                className="dashboard-service-card"
+                                                className={`dashboard-service-card dashboard-service-card--${presentation.color}`}
                                                 onClick={() =>
                                                     navigate(
                                                         "/student/requests/new?" +
@@ -720,17 +724,6 @@ export default function StudentDashboard() {
 
                                                     <span>
                                                         {description}
-                                                    </span>
-
-                                                    <span className="dashboard-service-email">
-
-                                                        <Mail
-                                                            size={16}
-                                                            aria-hidden="true"
-                                                        />
-
-                                                        {contactEmail}
-
                                                     </span>
 
                                                 </span>
@@ -809,7 +802,7 @@ export default function StudentDashboard() {
                                                     <td>{item.subject}</td>
                                                     <td>
                                                         <span className={"dashboard-status " + getStatusClass(item.status)}>
-                                                            {item.status}
+                                                            {requestStatusLabel(item.status)}
                                                         </span>
                                                     </td>
                                                     <td>{formatDate(item.updated_at)}</td>

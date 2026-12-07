@@ -3,7 +3,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     min-height: 100vh;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: Calibri, Carlito, "Segoe UI", sans-serif;
 }
 
 .signup-left {

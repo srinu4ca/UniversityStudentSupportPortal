@@ -24,3 +24,10 @@ textarea {
 a {
     cursor: pointer;
 }
+
+.otp-page,
+.staff-portal,
+.ad-wait,
+.not-found-typography {
+    font-family: Calibri, Carlito, "Segoe UI", sans-serif;
+}
