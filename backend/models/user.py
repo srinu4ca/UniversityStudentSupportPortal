@@ -24,6 +24,8 @@ class User(db.Model):
         nullable=False
     )
 
+    auth_version = db.Column(db.Integer, nullable=False, default=0, server_default=db.text("0"))
+
     role = db.Column(
         db.String(20),
         nullable=False,
@@ -209,7 +211,7 @@ class EmailOTP(db.Model):
         ),
 
         db.CheckConstraint(
-            "purpose IN ('registration', 'login')",
+            "purpose IN ('registration', 'login', 'password_reset')",
             name="ck_email_otps_purpose"
         ),
 

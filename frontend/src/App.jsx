@@ -3,6 +3,7 @@ import AdminDashboard from "./components/AdminDashboard";
 import StaffDashboard from "./components/StaffDashboard";
 
 import LoginOTPVerification from "./pages/LoginOTPVerification";
+import ForgotPassword from "./pages/ForgotPassword";
 import StudentDashboard from "./components/StudentDashboard";
 import OTPVerification from "./pages/OTPVerification";
 import Signup from "./pages/Signup";
@@ -245,7 +246,7 @@ function App() {
                 />
                 <Route
                     path="/forgot-password"
-                    element={<PlaceholderPage title="Forgot Password" />}
+                    element={<ForgotPassword />}
                 />
                 <Route
                     path="/student/requests/new"
