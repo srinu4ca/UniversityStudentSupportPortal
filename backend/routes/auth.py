@@ -1,3 +1,4 @@
+from security.hardening import start_authenticated_session
 
 
 from flask import current_app
@@ -191,7 +192,7 @@ def register_student():
         send_otp_email(email, otp_code)
 
     except Exception:
-        current_app.logger.exception(
+        current_app.logger.error(
             "OTP email delivery failed for registration"
         )
 
@@ -328,7 +329,7 @@ def verify_email_otp():
 
     except Exception:
         db.session.rollback()
-        current_app.logger.exception("OTP verification failed")
+        current_app.logger.error("OTP verification failed")
 
         return jsonify({
             "message": "Verification failed. Please try again."
@@ -442,7 +443,7 @@ def resend_email_otp():
             send_otp_email(email, otp_code)
 
         except Exception:
-            current_app.logger.exception(
+            current_app.logger.error(
                 "Failed to deliver resent OTP"
             )
 
@@ -463,7 +464,7 @@ def resend_email_otp():
 
     except Exception:
         db.session.rollback()
-        current_app.logger.exception("Resend OTP failed")
+        current_app.logger.error("Resend OTP failed")
 
         return jsonify({
             "message": "Unable to process OTP resend request."
@@ -951,9 +952,7 @@ def verify_login_otp():
 
         # Authentication is granted only after successful
         # atomic OTP consumption.
-        session.clear()
-        session["user_id"] = user_data["id"]
-        session.permanent = True
+        start_authenticated_session(user_data["id"])
 
         return jsonify({
             "status": "success",

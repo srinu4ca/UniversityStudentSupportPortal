@@ -1,3 +1,4 @@
+import { secureFetch } from "../services/secureApi.js";
 
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -57,7 +58,7 @@ export default function OTPVerification() {
         setIsVerifying(true);
 
         try {
-            const response = await fetch(
+            const response = await secureFetch(
                 "http://127.0.0.1:5000/api/auth/verify-otp",
                 {
                     method: "POST",
@@ -137,7 +138,7 @@ export default function OTPVerification() {
         setIsResending(true);
 
         try {
-            const response = await fetch(
+            const response = await secureFetch(
                 "http://127.0.0.1:5000/api/auth/resend-otp",
                 {
                     method: "POST",

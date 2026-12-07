@@ -1,3 +1,4 @@
+import { secureFetch } from "../services/secureApi.js";
 import {useEffect,useState,useRef} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {GraduationCap,Home,Users,UserRound,ClipboardList,Archive,ScrollText,LogOut,ShieldCheck} from 'lucide-react';
@@ -5,7 +6,7 @@ import './AdminDashboard.css';
 const BASE=import.meta.env.VITE_API_BASE_URL||'http://localhost:5000/api';
 const nav=[['Home',Home],['Staff Management',Users],['Student Management',UserRound],['Support Services',ShieldCheck],['Support Requests',ClipboardList],['Archived Requests',Archive],['Audit Logs',ScrollText],['My Profile',UserRound]];
 const blank={staff_id:'',first_name:'',last_name:'',department_id:'',email:'',password:'',confirm_password:''};
-async function api(path,method='GET',body,signal){const r=await fetch(BASE+path,{method,credentials:'include',cache:'no-store',signal,headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json().catch(()=>null);if(!r.ok||!d)throw Object.assign(new Error(r.status>=500?'Server operation failed.':d?.message||'Request failed.'),{status:r.status});return d;}
+async function api(path,method='GET',body,signal){const r=await secureFetch(BASE+path,{method,credentials:'include',cache:'no-store',signal,headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json().catch(()=>null);if(!r.ok||!d)throw Object.assign(new Error(r.status>=500?'Server operation failed.':d?.message||'Request failed.'),{status:r.status});return d;}
 export default function AdminDashboard(){
  const navigate=useNavigate(); const [tab,T]=useState('Home'),[auth,A]=useState(false),[data,D]=useState(null),[profile,P]=useState(null),[error,E]=useState(''),[message,M]=useState(''),[loading,L]=useState(true),[busy,B]=useState(false),[reload,R]=useState(0),[page,Q]=useState(1),[draft,F]=useState(''),[q,S]=useState(''),[status,V]=useState(''),[category,C]=useState(''),[staffFilter,H]=useState(''),[studentFilter,J]=useState(''),[categories,K]=useState([]),[eligible,G]=useState([]),[services,SV]=useState([]),[detail,I]=useState(null),[selected,U]=useState(''),[form,W]=useState(null);const lock=useRef(false);
  function fail(e){if(e.status===401||e.status===403){A(false);navigate('/',{replace:true});}else E(e.message);}

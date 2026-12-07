@@ -1,3 +1,4 @@
+import { secureFetch } from "../services/secureApi.js";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -165,7 +166,7 @@ export default function LoginOTPVerification() {
 
         try {
 
-            const response = await fetch(
+            const response = await secureFetch(
                 `${API_BASE_URL}/auth/verify-login-otp`,
                 {
                     method: "POST",
@@ -234,7 +235,7 @@ export default function LoginOTPVerification() {
 
             // Confirm that an authenticated student
             // session has actually been established.
-            const sessionResponse = await fetch(
+            const sessionResponse = await secureFetch(
                 `${API_BASE_URL}/auth/session`,
                 {
                     credentials: "include",
@@ -302,7 +303,7 @@ export default function LoginOTPVerification() {
 
         try {
 
-            const response = await fetch(
+            const response = await secureFetch(
                 `${API_BASE_URL}/auth/resend-login-otp`,
                 {
                     method: "POST",

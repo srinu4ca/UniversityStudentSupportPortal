@@ -1,3 +1,4 @@
+import { secureFetch } from "./secureApi.js";
 
 /**
  * Student API service.
@@ -68,7 +69,7 @@ async function apiRequest(
     let response;
 
     try {
-        response = await fetch(
+        response = await secureFetch(
             `${API_BASE_URL}${endpoint}`,
             options
         );

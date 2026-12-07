@@ -1,3 +1,4 @@
+import { secureFetch } from "../services/secureApi.js";
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
@@ -422,7 +423,7 @@ export default function StudentDashboard() {
         setError("");
 
         try {
-            const response = await fetch(
+            const response = await secureFetch(
                 "http://localhost:5000/api/auth/logout",
                 {
                     method: "POST",

@@ -1,3 +1,4 @@
+import { secureFetch } from "../services/secureApi.js";
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { GraduationCap, ClipboardList, LogOut, UserRound, ArrowLeft, Search } from 'lucide-react';
@@ -7,7 +8,7 @@ const BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').
 const STATUSES = ['New', 'In Progress', 'Awaiting Student', 'Closed'];
 const date = value => value ? new Date(value).toLocaleString('en-GB') : '—';
 async function api(path, {method='GET', body, signal}={}) {
-    const response = await fetch(BASE + path, {method, credentials:'include', cache:'no-store', signal,
+    const response = await secureFetch(BASE + path, {method, credentials:'include', cache:'no-store', signal,
         headers: {Accept:'application/json', ...(body === undefined ? {} : {'Content-Type':'application/json'})},
         ...(body === undefined ? {} : {body:JSON.stringify(body)})});
     const data = await response.json().catch(() => null);

@@ -8,10 +8,22 @@ from sqlalchemy import text
 from sqlalchemy.engine import URL
 
 from extensions import db, migrate, limiter
+from services.encryption import decode_key
+from security.hardening import install_security
+from urllib.parse import urlsplit
 
 load_dotenv()
 
-app = Flask(__name__)
+class PortalFlask(Flask):
+    def log_exception(self, exc_info):
+        self.logger.error("Unhandled application exception")
+
+
+app = PortalFlask(__name__)
+app.config["DATA_ENCRYPTION_KEY_BYTES"] = decode_key(os.getenv("DATA_ENCRYPTION_KEY"))
+app.config["ENCRYPTION_DATABASE_NAME"] = os.environ["DB_NAME"]
+app.config["ENCRYPTION_DATABASE_SERVER"] = os.environ["DB_SERVER"]
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"hide_parameters": True}
 
 # Trusted frontend origin for CORS and request-origin validation.
 app.config["STUDENT_FRONTEND_ORIGIN"] = os.getenv(
@@ -19,10 +31,21 @@ app.config["STUDENT_FRONTEND_ORIGIN"] = os.getenv(
     "http://localhost:5173",
 )
 
+production = os.getenv("PORTAL_ENV", "development") == "production"
+if os.getenv("PORTAL_ENV", "development") not in {"development", "production"}:
+    raise RuntimeError("Invalid PORTAL_ENV")
+origin = urlsplit(app.config["STUDENT_FRONTEND_ORIGIN"])
+if origin.scheme not in {"http", "https"} or not origin.hostname or origin.path or origin.query or origin.fragment or origin.username:
+    raise RuntimeError("Invalid frontend origin")
+if production and (origin.scheme != "https" or os.getenv("DB_TRUST_SERVER_CERTIFICATE", "no").lower() != "no"):
+    raise RuntimeError("Production requires HTTPS and database certificate validation")
+
 CORS(
     app,
     origins=[app.config["STUDENT_FRONTEND_ORIGIN"]],
-    supports_credentials=True
+    supports_credentials=True,
+    methods=["GET", "HEAD", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-CSRF-Token", "Accept"]
 )
 
 
@@ -30,10 +53,14 @@ CORS(
 app.config["SECRET_KEY"] = os.environ["FLASK_SECRET_KEY"]
 
 app.config["SESSION_COOKIE_HTTPONLY"] = True
-app.config["SESSION_COOKIE_SECURE"] = False  # Local HTTP development only
+app.config["SESSION_COOKIE_SECURE"] = production
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 app.config["PERMANENT_SESSION_LIFETIME"] = 1800
+app.config["MAX_CONTENT_LENGTH"] = 65536
+app.config["SESSION_REFRESH_EACH_REQUEST"] = False
+if not app.config["SECRET_KEY"].strip():
+    raise RuntimeError("Missing Flask secret")
 
 
 connection_string = (
@@ -58,8 +85,12 @@ migrate.init_app(app, db)
 
 # Initialize rate limiting
 # In-memory storage is for local development only.
-app.config["RATELIMIT_STORAGE_URI"] = "memory://"
+app.config["RATELIMIT_STORAGE_URI"] = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
+app.config["RATELIMIT_APPLICATION"] = os.getenv("RATELIMIT_APPLICATION", "600 per minute")
+if production and app.config["RATELIMIT_STORAGE_URI"] == "memory://":
+    raise RuntimeError("Production requires shared rate limit storage")
 limiter.init_app(app)
+install_security(app)
 
 # Import models so Flask-Migrate can discover the tables.
 from models import User, StudentProfile, StaffProfile
@@ -112,7 +143,7 @@ def database_test():
         }), 200
 
     except Exception:
-        app.logger.exception("Database connection test failed")
+        app.logger.error("Database connection test failed")
 
         return jsonify({
             "status": "error",
@@ -124,5 +155,5 @@ if __name__ == "__main__":
     app.run(
         host="127.0.0.1",
         port=5000,
-        debug=True
+        debug=False
     )

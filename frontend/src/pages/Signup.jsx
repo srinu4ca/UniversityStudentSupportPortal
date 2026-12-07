@@ -1,3 +1,4 @@
+import { secureFetch } from "../services/secureApi.js";
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -125,7 +126,7 @@ function Signup() {
 
         try {
             // Step 3: Send student details to Flask
-            const response = await fetch(
+            const response = await secureFetch(
                 "http://127.0.0.1:5000/api/auth/register",
                 {
                     method: "POST",
