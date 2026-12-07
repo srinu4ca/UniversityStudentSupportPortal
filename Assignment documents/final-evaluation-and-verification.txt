@@ -1,0 +1,47 @@
+FINAL EVALUATION AND VERIFICATION
+---------------------------------
+
+WHAT THE PORTAL ACHIEVES
+------------------------
+
+The portal gives each role a clear part in the same case workflow. A student can submit a request and follow its progress. Staff handle cases assigned to them and keep internal notes within the staff view. Administrators can assign and archive requests, manage access and review audit activity. I checked the handoff between those roles in the browser, which is important because a successful request submission alone does not show that the rest of the service works.
+
+SECURITY CHOICES AND THEIR TRADE-OFFS
+-------------------------------------
+
+Flask enforces role and record access at the API. This is particularly important for student requests and staff notes, where hiding a button in the browser would still leave the underlying data exposed if the server allowed access. Audit events support accountability when an account or case changes. Archival keeps the case history available for review, which also makes retention and access review important for a live service.
+
+Email OTP adds a second step after checking the password. It works with the mailbox already used for registration, though it increases sign-in time and makes the portal dependent on email delivery. Request descriptions and staff notes are encrypted before storage. That reduces exposure if someone obtains a database copy, and it creates an operational dependency on secure key storage and recovery.
+
+PASSWORD RECOVERY UPDATE
+------------------------
+
+The original assessment documents describe Forgot Password as outside the initial baseline. Commit 225a4a1 includes the completed feature, so this section updates the earlier scope. A user requests a purpose-specific reset code, verifies it and sets a new password under the existing password rules. The request response is generic. Recovery codes expire and have attempt and issuance limits. A completed reset changes the user's authentication version, which makes older sessions invalid, and the portal returns the user to normal sign-in. The next sign-in needs a fresh login OTP.
+
+This extends the authentication requirements and addresses risks of account discovery, reset-code reuse and continued access through older sessions. The new tests check the generic response, resend cooldown, attempt limits, successful reset, OTP reuse and session revocation. The updated authorisation tests cover both current and stale session versions. Recovery email depends on the configured SMTP service and the user's mailbox. Mail is queued on a best-effort basis in the app process. A persistent mail queue with monitoring would improve recovery after interruptions.
+
+FINAL VERIFICATION
+------------------
+
+Check
+  Observed result
+Verified application revision
+  225a4a1, the merge of the Forgot Password feature into develop
+Backend regression
+  341 collected, 340 passed, one skipped, zero failures, 26.05 seconds
+Frontend
+  Vite production build passed. ESLint completed without errors or warnings as confirmed
+  during the final checks.
+Browser
+  The Student, Staff and Admin case walkthrough worked as expected. Forgot Password was
+  checked separately in the browser.
+Test database
+  SQL Server test database reported 31ad001a2026 (head). The test that applies
+  migrations was skipped because it requires separate permission.
+
+The final backend report is backend/tests/reports/final-regression-225a4a1-20261207-085132.xml. Earlier reports cover earlier revisions. The browser test and the automated tests provide different evidence: the browser check exercised the real interface and recovery flow, and the automated suite covered repeatable API, authorisation, OTP and database checks.
+
+REMAINING VERIFICATION FOR A LIVE SERVICE
+-----------------------------------------
+
+The local checks support the assessment build. They do not establish performance under peak load, production HTTPS behaviour, recovery from a lost encryption key or reliable email delivery during interruptions. Before real use, I would run the production checks in the Test Plan, test a restore of the database with its keys, and agree a retention and access-review process for sensitive case records.

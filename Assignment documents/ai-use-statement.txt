@@ -1,0 +1,17 @@
+AI-USE STATEMENT
+----------------
+
+I used OpenAI ChatGPT during the development and documentation of the University Student Support web application.
+I used it to split the requirement into parts and develop the app in Agile methodology.
+I used it to design the App UI. The ideas of the User interface and where the elements needs to be present, How they should look and what they needs to show is original.
+I used it to review and revise application code.
+I also used it to draft assessment documentation templates.
+
+I reviewed proposed changes, applied the selected updates to my project and ran the application and tests in my own development environment. The verification results in this submission come from the runs I performed. The backend report identifies the revision tested, and the evaluation records the scope of the browser checks and the skipped migration test.
+
+I have included relevant, dated examples of this assistance in the assessment appendix and label any AI-generated content that I submit. I will remove account details, secrets and case data from the evidence before including it.
+
+REFERENCE
+---------
+
+OpenAI. (2026). ChatGPT [Large language model]. https://chatgpt.com/
