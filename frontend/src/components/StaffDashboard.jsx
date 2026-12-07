@@ -1,5 +1,5 @@
 import { secureFetch } from "../services/secureApi.js";
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { GraduationCap, ClipboardList, LogOut, UserRound, ArrowLeft, Search } from 'lucide-react';
 import './StaffDashboard.css';
@@ -42,17 +42,25 @@ export default function StaffDashboard() {
     const [showProfile,setShowProfile] = useState(false);
     const lock = useRef(false);
     const table = useRef(null);
-    const activeRef = useRef(reference); activeRef.current = reference;
+    const activeRef = useRef(reference);
+    useLayoutEffect(() => {
+        activeRef.current = reference;
+        return () => { activeRef.current = null; };
+    }, [reference]);
     const path = `/staff/requests/${encodeURIComponent(reference || '')}`;
-    function fail(e) {
+    const fail = useCallback((e) => {
         if (e.status === 401 || e.status === 403) navigate('/', {replace:true});
         else setError(e.message || 'Unable to connect. Please retry.');
-    }
+    }, [navigate]);
     useEffect(() => {
         const controller = new AbortController(); const signal = controller.signal;
-        setLoading(true); setError(''); setData(null); setDetail(null); setTarget(''); setNote(''); setEditing(null);
-        (async () => {
+        async function loadStaffData() {
+            // Defer the reset until the request starts so cancelled effects leave state alone.
+            await Promise.resolve();
+            if (signal.aborted) return;
+            setLoading(true); setError(''); setData(null); setDetail(null); setTarget(''); setNote(''); setEditing(null);
             const session = await api('/auth/session',{signal});
+            if (signal.aborted) return;
             if (session.authenticated !== true || session.user?.role !== 'staff') { navigate('/',{replace:true}); return; }
             const p = await api('/staff/profile',{signal});
             if (signal.aborted) return;
@@ -65,9 +73,10 @@ export default function StaffDashboard() {
                 const result = await api(`/staff/requests?${params}`,{signal});
                 if (!signal.aborted) setData(result);
             }
-        })().catch(e => {if (!signal.aborted) fail(e);}).finally(() => {if (!signal.aborted) setLoading(false);});
+        }
+        loadStaffData().catch(e => {if (!signal.aborted) fail(e);}).finally(() => {if (!signal.aborted) setLoading(false);});
         return () => controller.abort();
-    },[reference,query,status,category,page,reload,navigate]);
+    },[reference,path,query,status,category,page,reload,navigate,fail]);
     async function mutate(endpoint,method,body) {
         if (lock.current) return;
         lock.current=true; setBusy(true); setError(''); setMessage('');
