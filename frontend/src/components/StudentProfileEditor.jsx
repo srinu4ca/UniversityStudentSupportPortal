@@ -20,7 +20,7 @@ export default function StudentProfileEditor({ profile, onSaved }) {
         const payload = {};
         for (const [key, label, max, required] of fields) {
             const value = draft[key].trim();
-            if ((required && !value) || value.length > max || /[\x00-\x1f\x7f-\x9f]/.test(value)) {
+            if ((required && !value) || value.length > max || /\p{Cc}/u.test(value)) {
                 setError(`Please enter a valid ${label}.`); return;
             }
             if ((value || null) !== (profile[key] || null)) payload[key] = value || null;
