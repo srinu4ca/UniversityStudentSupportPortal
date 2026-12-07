@@ -92,8 +92,38 @@ def profile(): return jsonify(profile=profile_json())
 @roles_required('admin')
 def overview():
     base=select(SupportRequest).where(SupportRequest.is_archived==false())
-    counts={s:count(base.where(SupportRequest.status==s)) for s in STATUSES}
-    return jsonify(profile=profile_json(),students=count(select(StudentProfile)),staff=count(select(User).where(User.role=='staff',User.is_active==true())),counts=counts,recent=[case_json(c) for c in db.session.scalars(base.order_by(SupportRequest.updated_at.desc(),SupportRequest.id.desc()).limit(3))])
+    request_counts = (
+        select(
+            SupportRequest.status,
+            func.count(SupportRequest.id),
+            func.count(SupportRequest.assigned_staff_id),
+        )
+        .where(SupportRequest.is_archived == false())
+        .group_by(SupportRequest.status)
+    )
+    counts = dict.fromkeys(STATUSES, 0)
+    total_requests = 0
+    unassigned_requests = 0
+    for status, total, assigned in db.session.execute(request_counts):
+        if status in counts:
+            counts[status] = total
+        total_requests += total
+        unassigned_requests += total - assigned
+
+    return jsonify(
+        profile=profile_json(),
+        students=count(select(StudentProfile)),
+        staff=count(select(User).where(User.role == 'staff', User.is_active == true())),
+        counts=counts,
+        total_requests=total_requests,
+        unassigned_requests=unassigned_requests,
+        recent=[
+            case_json(c)
+            for c in db.session.scalars(
+                base.order_by(SupportRequest.updated_at.desc(), SupportRequest.id.desc()).limit(3)
+            )
+        ],
+    )
 
 @admin_bp.get('/staff')
 @roles_required('admin')

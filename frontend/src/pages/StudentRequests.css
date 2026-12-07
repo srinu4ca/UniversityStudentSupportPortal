@@ -5,7 +5,7 @@
     min-height: 100vh;
     background: #f8f9fc;
     color: #202027;
-    font-family: Arial, sans-serif;
+    font-family: Calibri, Carlito, "Segoe UI", sans-serif;
     --request-primary: #800020;
     --request-primary-hover: #650019;
     --request-border: #dcdde4;
@@ -979,7 +979,8 @@
     padding: var(--history-pad) clamp(.75rem, 2vw, 1.75rem);
 }
 .student-request-history-page .student-request-back {
-    margin-bottom: var(--history-gap);
+    margin-top: calc(var(--history-gap) + 1rem);
+    margin-bottom: 0;
 }
 .student-request-history-page .student-request-list-heading {
     margin-bottom: var(--history-gap);
@@ -1038,7 +1039,7 @@
     height: auto;
     padding: .45rem .8rem;
     gap: .35rem;
-    font: 600 .875rem/1.35 Arial, sans-serif;
+    font: 600 .875rem/1.35 Calibri, Carlito, "Segoe UI", sans-serif;
 }
 /* On narrow screens keep the semantic table readable via local horizontal
    scrolling; the page itself retains natural vertical document flow. */
@@ -1073,4 +1074,28 @@
 }
 .student-request-history-page .student-request-page-button:hover:not(:disabled) {
     background: var(--sr-primary-hover);
+}
+
+/* Increase readability on My Requests without affecting the other request pages. */
+.student-request-history-page .student-request-heading p,
+.student-request-history-page .student-request-back,
+.student-request-history-page .student-request-primary,
+.student-request-history-page .student-request-table,
+.student-request-history-page .student-request-table-reference,
+.student-request-history-page .student-request-table-subject,
+.student-request-history-page .student-request-view-link {
+    font-size: 1rem;
+}
+
+.student-request-history-page .student-request-table th,
+.student-request-history-page .student-request-list-title > span,
+.student-request-history-page .student-request-status,
+.student-request-history-page .student-request-pagination,
+.student-request-history-page .student-request-page-number,
+.student-request-history-page .student-request-page-button {
+    font-size: .9375rem;
+}
+
+.student-request-history-page .student-request-list-title h2 {
+    font-size: 1.375rem;
 }

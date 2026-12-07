@@ -610,9 +610,6 @@ export default function LoginOTPVerification() {
                     Back to Login
                 </Link>
 
-                <p className="otp-footer">
-                    University Student Support Portal
-                </p>
 
             </div>
 

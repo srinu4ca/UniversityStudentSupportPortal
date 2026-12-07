@@ -242,7 +242,7 @@ function Signup() {
                 <div className="signup-container">
                     <div className="signup-brand">
                         <GraduationCap size={32} />
-                        <span>University Student Support Portal</span>
+                        <span>University Student Support</span>
                     </div>
 
                     <Link to="/" className="signup-back">

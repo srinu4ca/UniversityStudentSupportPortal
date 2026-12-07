@@ -32,6 +32,8 @@ import {
 
 import "./StudentRequests.css";
 
+const requestStatusLabel = (status) => status === "New" ? "Open" : status;
+
 
 const REQUEST_ID_PATTERN = /^SR-[A-F0-9]{32}$/;
 
@@ -245,7 +247,7 @@ export default function RequestDetails() {
                 <GraduationCap size={34} />
 
                 <span>
-                    University Student Support Portal
+                    University Student Support
                 </span>
 
             </header>
@@ -368,7 +370,7 @@ export default function RequestDetails() {
                                             )
                                         }
                                     >
-                                        {requestDetails.status}
+                                        {requestStatusLabel(requestDetails.status)}
                                     </span>
 
                                 </div>
@@ -392,7 +394,7 @@ export default function RequestDetails() {
                                         <dt>Current Status</dt>
 
                                         <dd>
-                                            {requestDetails.status}
+                                            {requestStatusLabel(requestDetails.status)}
                                         </dd>
 
                                     </div>

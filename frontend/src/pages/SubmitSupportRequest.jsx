@@ -345,7 +345,7 @@ export default function SubmitSupportRequest() {
                 <GraduationCap size={34} />
 
                 <span>
-                    University Student Support Portal
+                    University Student Support
                 </span>
 
             </header>

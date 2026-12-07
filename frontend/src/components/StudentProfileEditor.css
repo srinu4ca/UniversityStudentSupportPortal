@@ -20,3 +20,14 @@
 .sp-error { background: #fef2f2; color: #991b1b; }
 .sp-editor :focus-visible { outline: 3px solid #a64d65; outline-offset: 2px; }
 @media(max-width:600px) { .sp-grid { grid-template-columns: 1fr; } }
+
+.sp-editor,
+.sp-editor .sp-grid label,
+.sp-editor dl,
+.sp-editor button {
+    font-size: 1rem;
+}
+
+.sp-editor h2 {
+    font-size: 1.1875rem;
+}

@@ -33,6 +33,8 @@ import {
 
 import "./StudentRequests.css";
 
+const requestStatusLabel = (status) => status === "New" ? "Open" : status;
+
 
 const PAGE_SIZE = 5;
 
@@ -240,21 +242,13 @@ export default function MyRequests() {
                 <GraduationCap size={34} />
 
                 <span>
-                    University Student Support Portal
+                    University Student Support
                 </span>
 
             </header>
 
             <main className="student-request-container
                              student-request-list-container">
-
-                <Link
-                    to="/student-dashboard"
-                    className="student-request-back"
-                >
-                    <ArrowLeft size={19} />
-                    Back to Dashboard
-                </Link>
 
                 <div className="student-request-list-heading">
 
@@ -451,7 +445,7 @@ export default function MyRequests() {
                                                             )
                                                         }
                                                     >
-                                                        {request.status}
+                                                        {requestStatusLabel(request.status)}
                                                     </span>
 
                                                 </td>
@@ -556,6 +550,14 @@ export default function MyRequests() {
                         </section>
 
                     )}
+
+                <Link
+                    to="/student-dashboard"
+                    className="student-request-back"
+                >
+                    <ArrowLeft size={19} />
+                    Back to Dashboard
+                </Link>
 
             </main>
 
